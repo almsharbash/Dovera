@@ -58,8 +58,8 @@
           <span class="brand-title">Dovera</span>
         </div>
         <div class="header-actions">
-          <button id="theme-toggle" class="icon-btn" title="المظهر">🌓</button>
-          <button id="new-chat-btn" class="icon-btn" title="دردشة جديدة">➕</button>
+          <button id="theme-toggle" class="header-pill-btn" title="المظهر">🌓</button>
+          <button id="new-chat-btn" class="header-pill-btn" title="دردشة جديدة">➕</button>
         </div>
       </div>
       <nav class="tabs-nav">
@@ -110,20 +110,23 @@
     <!-- تبويب الإعدادات -->
     <div id="tab-settings" class="tab-content">
       <div class="profile-card">
-        <div class="avatar large" id="settings-avatar">م</div>
+        <div class="avatar large profile-avatar-clickable" id="settings-avatar" title="تغيير الصورة">م</div>
         <div class="profile-meta">
           <h2 id="settings-name">—</h2>
           <p id="settings-about" class="muted">متاح</p>
+          <button id="change-photo-btn" class="btn-link">تغيير الصورة الشخصية</button>
         </div>
       </div>
+
+      <input type="file" id="profile-photo-input" accept="image/*" hidden />
 
       <div class="settings-list">
         <div class="setting-item">
           <div>
-            <strong>الحساب والحالة</strong>
+            <strong>الاسم والحالة</strong>
             <p id="settings-status-preview" class="muted">متاح</p>
           </div>
-          <button id="change-about-btn" class="btn-secondary">تعديل</button>
+          <button id="edit-profile-btn" class="btn-secondary">تعديل</button>
         </div>
 
         <div class="setting-item">
@@ -132,6 +135,22 @@
             <p id="privacy-status-text" class="muted">إظهار الحالة لجهات الاتصال</p>
           </div>
           <button id="toggle-privacy-btn" class="btn-secondary">تبديل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>إيصالات القراءة</strong>
+            <p id="read-receipts-text" class="muted">مفعّلة</p>
+          </div>
+          <button id="toggle-receipts-btn" class="btn-secondary">تبديل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>المحظورون</strong>
+            <p id="blocked-count-text" class="muted">0 جهات اتصال محظورة</p>
+          </div>
+          <button id="manage-blocked-btn" class="btn-secondary">إدارة</button>
         </div>
 
         <div class="setting-item">
@@ -172,19 +191,36 @@
     <!-- شاشة المحادثة -->
     <div id="chat-view" class="chat-view">
       <header class="chat-header">
-        <button id="back-to-chats" class="icon-btn" title="رجوع">→</button>
+        <button id="back-to-chats" class="header-pill-btn small-pill" title="رجوع">→</button>
         <div class="avatar small" id="chat-peer-avatar">؟</div>
         <div class="chat-peer-info">
           <strong id="chat-peer-name">جهة اتصال</strong>
           <small id="chat-peer-status">متاح</small>
         </div>
         <div class="chat-call-btns">
-          <button id="call-voice-btn" class="icon-btn" title="مكالمة صوتية">📞</button>
-          <button id="call-video-btn" class="icon-btn" title="مكالمة فيديو">📹</button>
+          <button id="call-voice-btn" class="header-pill-btn small-pill" title="مكالمة صوتية">📞</button>
+          <button id="call-video-btn" class="header-pill-btn small-pill" title="مكالمة فيديو">📹</button>
+          <button id="chat-options-btn" class="header-pill-btn small-pill" title="خيارات الدردشة">⋮</button>
         </div>
       </header>
 
+      <!-- قائمة خيارات الدردشة -->
+      <div id="chat-options-menu" class="chat-options-menu">
+        <button id="opt-rename-contact" class="menu-option">✏️ تعديل الاسم</button>
+        <button id="opt-block-contact" class="menu-option">🚫 حظر جهة الاتصال</button>
+        <button id="opt-clear-chat" class="menu-option danger">🗑️ مسح هذه الدردشة</button>
+      </div>
+
       <div id="messages-area" class="messages-area"></div>
+
+      <!-- شريط الرد على رسالة -->
+      <div id="reply-preview-bar" class="reply-preview-bar">
+        <div class="reply-preview-content">
+          <strong id="reply-preview-author">رد</strong>
+          <p id="reply-preview-text" class="muted"></p>
+        </div>
+        <button type="button" id="cancel-reply-btn" class="icon-btn" title="إلغاء الرد">✕</button>
+      </div>
 
       <input type="file" id="media-file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" hidden />
 
@@ -230,6 +266,17 @@
     </div>
   </div>
 
+  <!-- نافذة إدارة المحظورين -->
+  <div id="blocked-modal" class="modal">
+    <div class="modal-card">
+      <h3>جهات الاتصال المحظورة</h3>
+      <div id="blocked-list-container" class="blocked-list-container"></div>
+      <div class="modal-actions">
+        <button type="button" id="close-blocked-modal-btn" class="btn-primary">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <!-- شاشة المكالمة -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-card">
@@ -246,8 +293,6 @@
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
