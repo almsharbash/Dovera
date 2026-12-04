@@ -90,7 +90,7 @@ body {
   font-size: 14px;
   color: var(--text-muted);
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 label {
@@ -118,18 +118,9 @@ input:focus {
   border-color: var(--primary);
 }
 
-.phone-preview {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--primary);
-  font-weight: 600;
-  direction: ltr;
-  text-align: left;
-}
-
 .btn-primary {
   width: 100%;
-  margin-top: 20px;
+  margin-top: 18px;
   padding: 13px;
   border: none;
   border-radius: 10px;
@@ -152,6 +143,7 @@ input:focus {
   color: var(--text-main);
   font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .btn-danger {
@@ -199,12 +191,11 @@ input:focus {
 .brand-title {
   font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.3px;
 }
 
 .header-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .icon-btn {
@@ -219,15 +210,15 @@ input:focus {
 
 .tabs-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .tab-btn {
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.78);
-  padding: 12px 8px;
-  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  padding: 11px 4px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   border-bottom: 3px solid transparent;
@@ -254,7 +245,8 @@ input:focus {
   border-bottom: 1px solid var(--border);
 }
 
-.chat-item {
+.chat-item,
+.call-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -263,7 +255,8 @@ input:focus {
   cursor: pointer;
 }
 
-.chat-item:hover {
+.chat-item:hover,
+.call-item:hover {
   background: var(--bg-subtle);
 }
 
@@ -322,7 +315,15 @@ input:focus {
   text-overflow: ellipsis;
 }
 
-/* المستجدات والإعدادات */
+.phone-line {
+  unicode-bidi: isolate;
+  direction: ltr;
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* المستجدات والمكالمات والإعدادات */
 .status-box,
 .profile-card,
 .settings-list {
@@ -333,7 +334,7 @@ input:focus {
 .status-box h3 {
   font-size: 14px;
   color: var(--primary);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .my-status-row,
@@ -342,13 +343,19 @@ input:focus {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-item:last-of-type {
+  border-bottom: none;
 }
 
 .status-info {
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .profile-card {
@@ -357,14 +364,28 @@ input:focus {
   gap: 14px;
 }
 
+.profile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calls-actions-bar {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.calls-actions-bar .btn-secondary {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+}
+
 .muted {
   color: var(--text-muted);
   font-size: 13px;
-}
-
-.ltr-text {
-  direction: ltr;
-  text-align: right;
 }
 
 /* شاشة المحادثة */
@@ -386,15 +407,27 @@ input:focus {
 .chat-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 10px 10px;
   background: var(--primary);
   color: #fff;
 }
 
 .chat-peer-info {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.chat-header .phone-line {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+}
+
+.chat-call-btns {
+  display: flex;
+  gap: 2px;
 }
 
 .messages-area {
@@ -412,8 +445,8 @@ input:focus {
   border-radius: 12px;
   font-size: 14.5px;
   line-height: 1.45;
-  position: relative;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+  word-break: break-word;
 }
 
 .msg-out {
@@ -426,6 +459,28 @@ input:focus {
   align-self: flex-end;
   background: var(--bubble-in);
   border-top-left-radius: 2px;
+}
+
+.msg-media-img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.msg-media-audio {
+  width: 100%;
+  max-width: 240px;
+  margin-bottom: 4px;
+}
+
+.msg-file-chip {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 13px;
+  margin-bottom: 4px;
 }
 
 .msg-meta {
@@ -444,10 +499,19 @@ input:focus {
 
 .message-form {
   display: flex;
-  gap: 8px;
-  padding: 10px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
+}
+
+.tool-btn {
+  color: var(--text-muted);
+}
+
+.tool-btn.recording {
+  color: #d93025;
 }
 
 .message-form input {
@@ -455,14 +519,15 @@ input:focus {
 }
 
 .send-btn {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: none;
   background: var(--primary);
   color: #fff;
-  font-size: 17px;
+  font-size: 16px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* نافذة منبثقة */
@@ -489,7 +554,7 @@ input:focus {
   border-radius: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .modal-actions {
@@ -497,6 +562,85 @@ input:focus {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+}
+
+/* واجهة المكالمة */
+.call-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0d1926;
+  color: #fff;
+  z-index: 60;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.call-overlay.open {
+  display: flex;
+}
+
+.call-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.call-badge {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.call-card .phone-line {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.call-timer {
+  font-size: 14px;
+  color: #8ab4f8;
+  margin-top: 4px;
+}
+
+.call-video-preview {
+  display: none;
+  width: 100%;
+  max-height: 220px;
+  border-radius: 12px;
+  background: #000;
+  object-fit: cover;
+  margin-top: 8px;
+}
+
+.call-video-preview.active {
+  display: block;
+}
+
+.call-controls {
+  display: flex;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.call-btn {
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.call-btn.end {
+  background: #d93025;
 }
 
 .empty-state {
