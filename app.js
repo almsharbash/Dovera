@@ -1,5 +1,5 @@
-const DB_NAME = "DoveraStore";
-const DB_VERSION = 2;
+const DB_NAME = "DoveraAppStorage";
+const DB_VERSION = 3;
 
 let db = null;
 let currentUser = null;
@@ -22,13 +22,12 @@ function normalizePhone(rawPhone) {
   return cleaned;
 }
 
-function getDisplayName(contactOrId) {
-  if (!contactOrId) return "جهة اتصال";
-  if (typeof contactOrId === "string") {
-    return contactOrId;
+function getDisplayName(contactOrObj) {
+  if (!contactOrObj) return "جهة اتصال";
+  if (typeof contactOrObj === "string") {
+    return contactOrObj.trim() || "جهة اتصال";
   }
-  const cleanName = (contactOrId.name || "").trim();
-  return cleanName || "جهة اتصال";
+  return (contactOrObj.name || "").trim() || "جهة اتصال";
 }
 
 function openDB() {
@@ -149,15 +148,17 @@ async function showMainScreen() {
 
 function renderProfileInfo() {
   const myName = getDisplayName(currentUser);
+  const aboutText = currentUser.about || "متاح";
   document.getElementById("settings-name").textContent = myName;
-  document.getElementById("settings-phone").textContent = currentUser.about || "متاح";
+  document.getElementById("settings-about").textContent = aboutText;
+  document.getElementById("settings-status-preview").textContent = aboutText;
   document.getElementById("settings-avatar").textContent = getInitials(myName);
-  document.getElementById("settings-about").textContent = currentUser.about || "متاح";
-  document.getElementById("my-status-text").textContent = currentUser.about || "متاح";
-  document.getElementById("my-status-phone").textContent = myName;
+  document.getElementById("my-status-name").textContent = myName;
+  document.getElementById("my-status-text").textContent = aboutText;
+  document.getElementById("my-status-avatar").textContent = getInitials(myName);
   document.getElementById("privacy-status-text").textContent = currentUser.privacyRestricted
     ? "إظهار الحالة لجهات الاتصال المحددة فقط"
-    : "إظهار آخر ظهور والحالة لجهات الاتصال";
+    : "إظهار الحالة لجهات الاتصال";
 }
 
 async function renderChatsList(filter = "") {
@@ -168,11 +169,11 @@ async function renderChatsList(filter = "") {
   const q = filter.trim().toLowerCase();
   const filtered = contacts.filter((c) => {
     if (!q) return true;
-    return (c.name || "").toLowerCase().includes(q);
+    return getDisplayName(c).toLowerCase().includes(q);
   });
 
   if (!filtered.length) {
-    container.innerHTML = `<div class="empty-state">لا توجد دردشات بعد. اضغط على ➕ لبدء محادثة جديدة.</div>`;
+    container.innerHTML = `<div class="empty-state">لا توجد دردشات بعد. اضغط على ➕ لبدء دردشة جديدة.</div>`;
     return;
   }
 
@@ -294,7 +295,7 @@ async function openChat(peerId) {
   const displayName = getDisplayName(contact);
 
   document.getElementById("chat-peer-name").textContent = displayName;
-  document.getElementById("chat-peer-phone").textContent = contact?.about || "متاح";
+  document.getElementById("chat-peer-status").textContent = contact?.about || "متاح";
   document.getElementById("chat-peer-avatar").textContent = getInitials(displayName);
   document.getElementById("chat-view").classList.add("open");
 
@@ -375,7 +376,7 @@ async function startCall(peerId, callType = "voice") {
   document.getElementById("call-type-label").textContent =
     callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
   document.getElementById("call-peer-name").textContent = displayName;
-  document.getElementById("call-peer-phone").textContent = contact?.about || "متاح";
+  document.getElementById("call-peer-status").textContent = contact?.about || "متصل";
   document.getElementById("call-peer-avatar").textContent = getInitials(displayName);
   document.getElementById("call-timer").textContent = "جاري الاتصال...";
   document.getElementById("call-overlay").classList.add("open");
@@ -459,7 +460,7 @@ function updateNotifStatus() {
   if (Notification.permission === "granted") {
     el.textContent = "مفعّلة";
   } else if (Notification.permission === "denied") {
-    el.textContent = "متوقفة من الجهاز";
+    el.textContent = "متوقفة";
   } else {
     el.textContent = "غير مفعّلة";
   }
@@ -522,11 +523,11 @@ function bindEvents() {
   document.getElementById("new-chat-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const peerId = normalizePhone(document.getElementById("peer-phone-input").value);
+    const customName = document.getElementById("peer-name-input").value.trim();
     if (!peerId || peerId.length < 6) {
       alert("رقم الهاتف غير صالح.");
       return;
     }
-    const customName = document.getElementById("peer-name-input").value.trim();
     const existing = await dbGet("contacts", peerId);
 
     const contact = {
