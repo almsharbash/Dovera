@@ -1,4 +1,4 @@
-const CACHE_NAME = "dovera-v1";
+const CACHE_NAME = "dovera-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -27,6 +27,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
