@@ -12,7 +12,7 @@
 </head>
 <body>
 
-  <!-- شاشة الدخول برقم الهاتف -->
+  <!-- شاشة الدخول -->
   <section id="auth-screen" class="screen active auth-screen">
     <div class="auth-card">
       <div class="auth-logo-wrap">
@@ -34,7 +34,7 @@
         <label for="name-input">الاسم</label>
         <input type="text" id="name-input" placeholder="اكتب اسمك" required />
 
-        <label for="pin-input">رمز حماية الحساب (اختياري)</label>
+        <label for="pin-input">رمز الحماية (اختياري)</label>
         <input
           type="password"
           id="pin-input"
@@ -49,7 +49,7 @@
     </div>
   </section>
 
-  <!-- الشاشة الرئيسية للتطبيق -->
+  <!-- الشاشة الرئيسية -->
   <section id="main-screen" class="screen main-screen">
     <header class="app-header">
       <div class="header-top">
@@ -73,7 +73,7 @@
     <!-- تبويب الدردشات -->
     <div id="tab-chats" class="tab-content active">
       <div class="search-bar">
-        <input type="search" id="search-chats" placeholder="بحث..." />
+        <input type="search" id="search-chats" placeholder="بحث بالاسم..." />
       </div>
       <div id="chats-list" class="chats-list"></div>
     </div>
@@ -83,10 +83,10 @@
       <div class="status-box">
         <h3>حالتي</h3>
         <div class="my-status-row">
-          <div class="avatar">أنا</div>
+          <div class="avatar" id="my-status-avatar">أ</div>
           <div class="status-info">
-            <strong id="my-status-text">متاح</strong>
-            <small id="my-status-phone" class="phone-line" dir="ltr"></small>
+            <strong id="my-status-name">—</strong>
+            <small id="my-status-text" class="muted">متاح</small>
           </div>
           <button id="edit-status-btn" class="btn-secondary">تحديث</button>
         </div>
@@ -113,7 +113,7 @@
         <div class="avatar large" id="settings-avatar">م</div>
         <div class="profile-meta">
           <h2 id="settings-name">—</h2>
-          <p id="settings-phone" class="phone-line" dir="ltr">—</p>
+          <p id="settings-about" class="muted">متاح</p>
         </div>
       </div>
 
@@ -121,7 +121,7 @@
         <div class="setting-item">
           <div>
             <strong>الحساب والحالة</strong>
-            <p id="settings-about">متاح</p>
+            <p id="settings-status-preview" class="muted">متاح</p>
           </div>
           <button id="change-about-btn" class="btn-secondary">تعديل</button>
         </div>
@@ -129,7 +129,7 @@
         <div class="setting-item">
           <div>
             <strong>الخصوصية</strong>
-            <p id="privacy-status-text">إظهار آخر ظهور والحالة لجهات الاتصال</p>
+            <p id="privacy-status-text" class="muted">إظهار الحالة لجهات الاتصال</p>
           </div>
           <button id="toggle-privacy-btn" class="btn-secondary">تبديل</button>
         </div>
@@ -137,7 +137,7 @@
         <div class="setting-item">
           <div>
             <strong>الدردشات والمظهر</strong>
-            <p id="chat-theme-label">الوضع النهاري</p>
+            <p id="chat-theme-label" class="muted">الوضع النهاري</p>
           </div>
           <button id="settings-theme-btn" class="btn-secondary">تغيير</button>
         </div>
@@ -145,7 +145,7 @@
         <div class="setting-item">
           <div>
             <strong>الإشعارات</strong>
-            <p id="notif-status">غير مفعّلة</p>
+            <p id="notif-status" class="muted">غير مفعّلة</p>
           </div>
           <button id="enable-notif-btn" class="btn-secondary">تفعيل</button>
         </div>
@@ -153,7 +153,7 @@
         <div class="setting-item">
           <div>
             <strong>البيانات والوسائط</strong>
-            <p id="storage-stats">جاري التحديث...</p>
+            <p id="storage-stats" class="muted">جاري التحديث...</p>
           </div>
           <button id="clear-media-btn" class="btn-secondary">تنظيف السجل</button>
         </div>
@@ -169,14 +169,14 @@
       </div>
     </div>
 
-    <!-- شاشة المحادثة الفردية -->
+    <!-- شاشة المحادثة -->
     <div id="chat-view" class="chat-view">
       <header class="chat-header">
         <button id="back-to-chats" class="icon-btn" title="رجوع">→</button>
         <div class="avatar small" id="chat-peer-avatar">؟</div>
         <div class="chat-peer-info">
           <strong id="chat-peer-name">جهة اتصال</strong>
-          <small id="chat-peer-phone" class="phone-line" dir="ltr">—</small>
+          <small id="chat-peer-status">متاح</small>
         </div>
         <div class="chat-call-btns">
           <button id="call-voice-btn" class="icon-btn" title="مكالمة صوتية">📞</button>
@@ -202,11 +202,18 @@
     </div>
   </section>
 
-  <!-- نافذة بدء محادثة جديدة -->
+  <!-- نافذة بدء دردشة جديدة -->
   <div id="new-chat-modal" class="modal">
     <div class="modal-card">
       <h3>دردشة جديدة</h3>
       <form id="new-chat-form">
+        <label for="peer-name-input">الاسم</label>
+        <input
+          type="text"
+          id="peer-name-input"
+          placeholder="اسم جهة الاتصال"
+          required
+        />
         <label for="peer-phone-input">رقم الهاتف</label>
         <input
           type="tel"
@@ -214,12 +221,6 @@
           placeholder="+961 71 222 333"
           required
           dir="ltr"
-        />
-        <label for="peer-name-input">الاسم (اختياري)</label>
-        <input
-          type="text"
-          id="peer-name-input"
-          placeholder="اسم جهة الاتصال"
         />
         <div class="modal-actions">
           <button type="button" id="close-modal-btn" class="btn-secondary">إلغاء</button>
@@ -229,13 +230,13 @@
     </div>
   </div>
 
-  <!-- شاشة مكالمة صوتية / فيديو -->
+  <!-- شاشة المكالمة -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-card">
       <div class="call-badge" id="call-type-label">مكالمة صوتية</div>
       <div class="avatar large call-avatar" id="call-peer-avatar">؟</div>
       <h2 id="call-peer-name">—</h2>
-      <p id="call-peer-phone" class="phone-line" dir="ltr">—</p>
+      <p id="call-peer-status" class="muted">متصل</p>
       <p id="call-timer" class="call-timer">جاري الاتصال...</p>
       <video id="call-video-preview" class="call-video-preview" autoplay playsinline muted></video>
       <div class="call-controls">
