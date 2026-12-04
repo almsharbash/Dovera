@@ -1,7 +1,19 @@
 const DB_NAME = "DoveraAppStorage";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
+
+// ضع هنا بيانات مشروعك من Firebase Console -> Project settings
+const FIREBASE_CONFIG = {
+  apiKey: "ضع_API_KEY_هنا",
+  authDomain: "ضع_AUTH_DOMAIN_هنا",
+  databaseURL: "ضع_DATABASE_URL_هنا",
+  projectId: "ضع_PROJECT_ID_هنا",
+  storageBucket: "ضع_STORAGE_BUCKET_هنا",
+  messagingSenderId: "ضع_SENDER_ID_هنا",
+  appId: "ضع_APP_ID_هنا"
+};
 
 let db = null;
+let rtdb = null;
 let currentUser = null;
 let activePeerId = null;
 let mediaRecorder = null;
@@ -9,6 +21,7 @@ let audioChunks = [];
 let callInterval = null;
 let activeCallStream = null;
 let isMuted = false;
+let realtimeUnsubscribed = false;
 
 function normalizePhone(rawPhone) {
   let cleaned = (rawPhone || "").trim().replace(/[^\d+]/g, "");
@@ -22,12 +35,27 @@ function normalizePhone(rawPhone) {
   return cleaned;
 }
 
+function sanitizeKey(id) {
+  return (id || "").replace(/[.#$\[\]]/g, "_");
+}
+
 function getDisplayName(contactOrObj) {
   if (!contactOrObj) return "جهة اتصال";
   if (typeof contactOrObj === "string") {
     return contactOrObj.trim() || "جهة اتصال";
   }
   return (contactOrObj.name || "").trim() || "جهة اتصال";
+}
+
+function initFirebase() {
+  if (!window.firebase || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("ضع_")) {
+    return false;
+  }
+  if (!firebase.apps.length) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+  }
+  rtdb = firebase.database();
+  return true;
 }
 
 function openDB() {
@@ -111,6 +139,7 @@ function applyTheme(theme) {
 async function init() {
   applyTheme(localStorage.getItem("dovera_theme") || "light");
   db = await openDB();
+  initFirebase();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -144,6 +173,72 @@ async function showMainScreen() {
   await renderCallsHistory();
   await updateDataSummary();
   updateNotifStatus();
+  startRealtimeSync();
+}
+
+async function startRealtimeSync() {
+  if (!rtdb || !currentUser || !currentUser.id || realtimeUnsubscribed) return;
+  realtimeUnsubscribed = true;
+
+  const myKey = sanitizeKey(currentUser.id);
+
+  // نشر بيانات المستخدم وحالته
+  await rtdb.ref(`users/${myKey}`).set({
+    id: currentUser.id,
+    name: currentUser.name,
+    about: currentUser.about || "متاح",
+    online: true,
+    lastSeen: Date.now()
+  });
+
+  // الاستماع للرسائل الواردة إلى رقمي
+  rtdb.ref(`inbox/${myKey}`).on("child_added", async (snapshot) => {
+    const incoming = snapshot.val();
+    if (!incoming || !incoming.msgId) return;
+
+    const exists = await dbGet("messages", incoming.msgId);
+    if (!exists) {
+      const senderId = incoming.senderId;
+      const existingContact = await dbGet("contacts", senderId);
+      if (!existingContact) {
+        await dbPut("contacts", {
+          id: senderId,
+          name: incoming.senderName || "جهة اتصال",
+          about: "متاح",
+          createdAt: Date.now()
+        });
+      }
+
+      await dbPut("messages", {
+        msgId: incoming.msgId,
+        chatId: senderId,
+        senderId: senderId,
+        type: incoming.type || "text",
+        text: incoming.text || "",
+        mediaData: incoming.mediaData || "",
+        fileName: incoming.fileName || "",
+        timestamp: incoming.timestamp || Date.now(),
+        status: "read"
+      });
+
+      if (activePeerId === senderId) {
+        await renderMessages(senderId);
+      }
+      await renderChatsList();
+      await renderStatuses();
+      await updateDataSummary();
+
+      if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+        new Notification(incoming.senderName || "Dovera", {
+          body: incoming.type === "text" ? incoming.text : "رسالة جديدة",
+          icon: "icon.png"
+        });
+      }
+    }
+
+    // إزالة الرسالة من صندوق الانتظار بعد استلامها
+    snapshot.ref.remove().catch(() => {});
+  });
 }
 
 function renderProfileInfo() {
@@ -356,6 +451,7 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
     msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     chatId: activePeerId,
     senderId: currentUser.id,
+    senderName: currentUser.name,
     type,
     text,
     mediaData,
@@ -363,7 +459,14 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
     timestamp: Date.now(),
     status: "sent",
   };
+
   await dbPut("messages", msg);
+
+  if (rtdb) {
+    const peerKey = sanitizeKey(activePeerId);
+    await rtdb.ref(`inbox/${peerKey}/${msg.msgId}`).set(msg).catch(() => {});
+  }
+
   await renderMessages(activePeerId);
   await renderChatsList();
   await updateDataSummary();
@@ -648,6 +751,9 @@ function bindEvents() {
     if (nextAbout !== null && nextAbout.trim()) {
       currentUser.about = nextAbout.trim();
       await dbPut("profile", currentUser);
+      if (rtdb && currentUser.id) {
+        rtdb.ref(`users/${sanitizeKey(currentUser.id)}/about`).set(currentUser.about).catch(() => {});
+      }
       renderProfileInfo();
     }
   };
@@ -679,6 +785,7 @@ function bindEvents() {
     if (!confirm("هل تريد تسجيل الخروج؟")) return;
     await dbClear("profile");
     currentUser = null;
+    realtimeUnsubscribed = false;
     showAuthScreen();
   });
 }
