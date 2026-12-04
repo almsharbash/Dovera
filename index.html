@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b63d6" />
+  <title>Dovera</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- شاشة الدخول برقم الهاتف -->
+  <section id="auth-screen" class="screen active auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo-wrap">
+        <img src="icon.png" alt="Dovera Logo" class="auth-logo-img" />
+      </div>
+      <h1>مرحباً بك في Dovera</h1>
+      <p class="auth-subtitle">أدخل رقم هاتفك ليتم تحويله تلقائياً إلى معرّف حسابك الخاص.</p>
+
+      <form id="auth-form">
+        <label for="phone-input">رقم الهاتف (مع رمز الدولة)</label>
+        <div class="phone-box">
+          <input
+            type="tel"
+            id="phone-input"
+            placeholder="مثال: +96170123456 أو 96170123456"
+            required
+            dir="ltr"
+          />
+        </div>
+        <div id="phone-preview" class="phone-preview">المعرّف التلقائي: —</div>
+
+        <label for="name-input">الاسم الظاهر</label>
+        <input type="text" id="name-input" placeholder="اكتب اسمك" required />
+
+        <label for="pin-input">رمز حماية سريع (PIN من 4 أرقام - اختياري)</label>
+        <input
+          type="password"
+          id="pin-input"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="••••"
+          dir="ltr"
+        />
+
+        <button type="submit" class="btn-primary">متابعة وإنشاء المعرّف</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- الشاشة الرئيسية للتطبيق -->
+  <section id="main-screen" class="screen main-screen">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-group">
+          <img src="icon.png" alt="Dovera" class="header-logo" />
+          <span class="brand-title">Dovera</span>
+        </div>
+        <div class="header-actions">
+          <button id="theme-toggle" class="icon-btn" title="تبديل المظهر">🌓</button>
+          <button id="new-chat-btn" class="icon-btn" title="محادثة جديدة">➕</button>
+        </div>
+      </div>
+      <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="chats">الدردشات</button>
+        <button class="tab-btn" data-tab="updates">المستجدات</button>
+        <button class="tab-btn" data-tab="settings">الإعدادات</button>
+      </nav>
+    </header>
+
+    <!-- تبويب الدردشات -->
+    <div id="tab-chats" class="tab-content active">
+      <div class="search-bar">
+        <input type="search" id="search-chats" placeholder="ابحث باسم أو رقم هاتف..." />
+      </div>
+      <div id="chats-list" class="chats-list"></div>
+    </div>
+
+    <!-- تبويب المستجدات / الحالات -->
+    <div id="tab-updates" class="tab-content">
+      <div class="status-box">
+        <h3>حالتي الحالية</h3>
+        <div class="my-status-row">
+          <div class="avatar">أنا</div>
+          <div class="status-info">
+            <strong id="my-status-text">متاح</strong>
+            <small id="my-status-id">المعرّف: —</small>
+          </div>
+          <button id="edit-status-btn" class="btn-secondary">تحديث</button>
+        </div>
+      </div>
+
+      <div class="status-box">
+        <h3>مستجدات جهات الاتصال</h3>
+        <div id="contacts-status-list" class="contacts-status-list"></div>
+      </div>
+    </div>
+
+    <!-- تبويب الإعدادات -->
+    <div id="tab-settings" class="tab-content">
+      <div class="profile-card">
+        <div class="avatar large" id="settings-avatar">م</div>
+        <div>
+          <h2 id="settings-name">—</h2>
+          <p id="settings-phone" dir="ltr" class="ltr-text">—</p>
+          <small id="settings-id" class="muted">المعرّف: —</small>
+        </div>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-item">
+          <div>
+            <strong>حالة الحساب</strong>
+            <p id="settings-about">متاح</p>
+          </div>
+          <button id="change-about-btn" class="btn-secondary">تعديل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>التخزين المحلي (IndexedDB)</strong>
+            <p id="storage-stats">جاري الحساب...</p>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>إشعارات المتصفح</strong>
+            <p id="notif-status">غير مفعّلة</p>
+          </div>
+          <button id="enable-notif-btn" class="btn-secondary">تفعيل</button>
+        </div>
+
+        <button id="logout-btn" class="btn-danger">تسجيل الخروج من الجلسة</button>
+      </div>
+    </div>
+
+    <!-- شاشة المحادثة الفردية -->
+    <div id="chat-view" class="chat-view">
+      <header class="chat-header">
+        <button id="back-to-chats" class="icon-btn">→</button>
+        <div class="avatar small" id="chat-peer-avatar">؟</div>
+        <div class="chat-peer-info">
+          <strong id="chat-peer-name">مستخدم</strong>
+          <small id="chat-peer-id" dir="ltr" class="ltr-text">—</small>
+        </div>
+      </header>
+
+      <div id="messages-area" class="messages-area"></div>
+
+      <form id="message-form" class="message-form">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="اكتب رسالة..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="send-btn" title="إرسال">➤</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- نافذة بدء محادثة جديدة بالرقم -->
+  <div id="new-chat-modal" class="modal">
+    <div class="modal-card">
+      <h3>محادثة جديدة برقم الهاتف</h3>
+      <p class="muted">سيتم تحويل الرقم تلقائياً إلى معرّف للمحادثة.</p>
+      <form id="new-chat-form">
+        <input
+          type="tel"
+          id="peer-phone-input"
+          placeholder="رقم هاتف الطرف الآخر (مثال: +96171222333)"
+          required
+          dir="ltr"
+        />
+        <input
+          type="text"
+          id="peer-name-input"
+          placeholder="اسم جهة الاتصال (اختياري)"
+        />
+        <div class="modal-actions">
+          <button type="button" id="close-modal-btn" class="btn-secondary">إلغاء</button>
+          <button type="submit" class="btn-primary">فتح المحادثة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
