@@ -16,28 +16,25 @@
   <section id="auth-screen" class="screen active auth-screen">
     <div class="auth-card">
       <div class="auth-logo-wrap">
-        <img src="icon.png" alt="Dovera Logo" class="auth-logo-img" />
+        <img src="icon.png" alt="Dovera" class="auth-logo-img" />
       </div>
       <h1>مرحباً بك في Dovera</h1>
-      <p class="auth-subtitle">أدخل رقم هاتفك ليتم تحويله تلقائياً إلى معرّف حسابك الخاص.</p>
+      <p class="auth-subtitle">أدخل رقم هاتفك واسمك للبدء بالمراسلة والاتصال.</p>
 
       <form id="auth-form">
-        <label for="phone-input">رقم الهاتف (مع رمز الدولة)</label>
-        <div class="phone-box">
-          <input
-            type="tel"
-            id="phone-input"
-            placeholder="مثال: +96170123456 أو 96170123456"
-            required
-            dir="ltr"
-          />
-        </div>
-        <div id="phone-preview" class="phone-preview">المعرّف التلقائي: —</div>
+        <label for="phone-input">رقم الهاتف</label>
+        <input
+          type="tel"
+          id="phone-input"
+          placeholder="+961 70 123 456"
+          required
+          dir="ltr"
+        />
 
-        <label for="name-input">الاسم الظاهر</label>
+        <label for="name-input">الاسم</label>
         <input type="text" id="name-input" placeholder="اكتب اسمك" required />
 
-        <label for="pin-input">رمز حماية سريع (PIN من 4 أرقام - اختياري)</label>
+        <label for="pin-input">رمز حماية الحساب (اختياري)</label>
         <input
           type="password"
           id="pin-input"
@@ -47,7 +44,7 @@
           dir="ltr"
         />
 
-        <button type="submit" class="btn-primary">متابعة وإنشاء المعرّف</button>
+        <button type="submit" class="btn-primary">متابعة</button>
       </form>
     </div>
   </section>
@@ -61,13 +58,14 @@
           <span class="brand-title">Dovera</span>
         </div>
         <div class="header-actions">
-          <button id="theme-toggle" class="icon-btn" title="تبديل المظهر">🌓</button>
-          <button id="new-chat-btn" class="icon-btn" title="محادثة جديدة">➕</button>
+          <button id="theme-toggle" class="icon-btn" title="المظهر">🌓</button>
+          <button id="new-chat-btn" class="icon-btn" title="دردشة جديدة">➕</button>
         </div>
       </div>
       <nav class="tabs-nav">
         <button class="tab-btn active" data-tab="chats">الدردشات</button>
         <button class="tab-btn" data-tab="updates">المستجدات</button>
+        <button class="tab-btn" data-tab="calls">المكالمات</button>
         <button class="tab-btn" data-tab="settings">الإعدادات</button>
       </nav>
     </header>
@@ -75,46 +73,54 @@
     <!-- تبويب الدردشات -->
     <div id="tab-chats" class="tab-content active">
       <div class="search-bar">
-        <input type="search" id="search-chats" placeholder="ابحث باسم أو رقم هاتف..." />
+        <input type="search" id="search-chats" placeholder="بحث..." />
       </div>
       <div id="chats-list" class="chats-list"></div>
     </div>
 
-    <!-- تبويب المستجدات / الحالات -->
+    <!-- تبويب المستجدات -->
     <div id="tab-updates" class="tab-content">
       <div class="status-box">
-        <h3>حالتي الحالية</h3>
+        <h3>حالتي</h3>
         <div class="my-status-row">
           <div class="avatar">أنا</div>
           <div class="status-info">
             <strong id="my-status-text">متاح</strong>
-            <small id="my-status-id">المعرّف: —</small>
+            <small id="my-status-phone" class="phone-line" dir="ltr"></small>
           </div>
           <button id="edit-status-btn" class="btn-secondary">تحديث</button>
         </div>
       </div>
 
       <div class="status-box">
-        <h3>مستجدات جهات الاتصال</h3>
+        <h3>جهات الاتصال</h3>
         <div id="contacts-status-list" class="contacts-status-list"></div>
       </div>
+    </div>
+
+    <!-- تبويب المكالمات -->
+    <div id="tab-calls" class="tab-content">
+      <div class="calls-actions-bar">
+        <button id="quick-voice-call" class="btn-secondary">📞 مكالمة صوتية</button>
+        <button id="quick-video-call" class="btn-secondary">📹 مكالمة فيديو</button>
+      </div>
+      <div id="calls-history-list" class="calls-list"></div>
     </div>
 
     <!-- تبويب الإعدادات -->
     <div id="tab-settings" class="tab-content">
       <div class="profile-card">
         <div class="avatar large" id="settings-avatar">م</div>
-        <div>
+        <div class="profile-meta">
           <h2 id="settings-name">—</h2>
-          <p id="settings-phone" dir="ltr" class="ltr-text">—</p>
-          <small id="settings-id" class="muted">المعرّف: —</small>
+          <p id="settings-phone" class="phone-line" dir="ltr">—</p>
         </div>
       </div>
 
       <div class="settings-list">
         <div class="setting-item">
           <div>
-            <strong>حالة الحساب</strong>
+            <strong>الحساب والحالة</strong>
             <p id="settings-about">متاح</p>
           </div>
           <button id="change-about-btn" class="btn-secondary">تعديل</button>
@@ -122,72 +128,120 @@
 
         <div class="setting-item">
           <div>
-            <strong>التخزين المحلي (IndexedDB)</strong>
-            <p id="storage-stats">جاري الحساب...</p>
+            <strong>الخصوصية</strong>
+            <p id="privacy-status-text">إظهار آخر ظهور والحالة لجهات الاتصال</p>
           </div>
+          <button id="toggle-privacy-btn" class="btn-secondary">تبديل</button>
         </div>
 
         <div class="setting-item">
           <div>
-            <strong>إشعارات المتصفح</strong>
+            <strong>الدردشات والمظهر</strong>
+            <p id="chat-theme-label">الوضع النهاري</p>
+          </div>
+          <button id="settings-theme-btn" class="btn-secondary">تغيير</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>الإشعارات</strong>
             <p id="notif-status">غير مفعّلة</p>
           </div>
           <button id="enable-notif-btn" class="btn-secondary">تفعيل</button>
         </div>
 
-        <button id="logout-btn" class="btn-danger">تسجيل الخروج من الجلسة</button>
+        <div class="setting-item">
+          <div>
+            <strong>البيانات والوسائط</strong>
+            <p id="storage-stats">جاري التحديث...</p>
+          </div>
+          <button id="clear-media-btn" class="btn-secondary">تنظيف السجل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>المساعدة</strong>
+            <p class="muted">Dovera للمراسلة والاتصال</p>
+          </div>
+        </div>
+
+        <button id="logout-btn" class="btn-danger">تسجيل الخروج</button>
       </div>
     </div>
 
     <!-- شاشة المحادثة الفردية -->
     <div id="chat-view" class="chat-view">
       <header class="chat-header">
-        <button id="back-to-chats" class="icon-btn">→</button>
+        <button id="back-to-chats" class="icon-btn" title="رجوع">→</button>
         <div class="avatar small" id="chat-peer-avatar">؟</div>
         <div class="chat-peer-info">
-          <strong id="chat-peer-name">مستخدم</strong>
-          <small id="chat-peer-id" dir="ltr" class="ltr-text">—</small>
+          <strong id="chat-peer-name">جهة اتصال</strong>
+          <small id="chat-peer-phone" class="phone-line" dir="ltr">—</small>
+        </div>
+        <div class="chat-call-btns">
+          <button id="call-voice-btn" class="icon-btn" title="مكالمة صوتية">📞</button>
+          <button id="call-video-btn" class="icon-btn" title="مكالمة فيديو">📹</button>
         </div>
       </header>
 
       <div id="messages-area" class="messages-area"></div>
 
+      <input type="file" id="media-file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" hidden />
+
       <form id="message-form" class="message-form">
+        <button type="button" id="attach-btn" class="icon-btn tool-btn" title="إرفاق وسائط">📎</button>
+        <button type="button" id="voice-note-btn" class="icon-btn tool-btn" title="رسالة صوتية">🎤</button>
         <input
           type="text"
           id="message-input"
           placeholder="اكتب رسالة..."
           autocomplete="off"
-          required
         />
         <button type="submit" class="send-btn" title="إرسال">➤</button>
       </form>
     </div>
   </section>
 
-  <!-- نافذة بدء محادثة جديدة بالرقم -->
+  <!-- نافذة بدء محادثة جديدة -->
   <div id="new-chat-modal" class="modal">
     <div class="modal-card">
-      <h3>محادثة جديدة برقم الهاتف</h3>
-      <p class="muted">سيتم تحويل الرقم تلقائياً إلى معرّف للمحادثة.</p>
+      <h3>دردشة جديدة</h3>
       <form id="new-chat-form">
+        <label for="peer-phone-input">رقم الهاتف</label>
         <input
           type="tel"
           id="peer-phone-input"
-          placeholder="رقم هاتف الطرف الآخر (مثال: +96171222333)"
+          placeholder="+961 71 222 333"
           required
           dir="ltr"
         />
+        <label for="peer-name-input">الاسم (اختياري)</label>
         <input
           type="text"
           id="peer-name-input"
-          placeholder="اسم جهة الاتصال (اختياري)"
+          placeholder="اسم جهة الاتصال"
         />
         <div class="modal-actions">
           <button type="button" id="close-modal-btn" class="btn-secondary">إلغاء</button>
-          <button type="submit" class="btn-primary">فتح المحادثة</button>
+          <button type="submit" class="btn-primary">فتح الدردشة</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- شاشة مكالمة صوتية / فيديو -->
+  <div id="call-overlay" class="call-overlay">
+    <div class="call-card">
+      <div class="call-badge" id="call-type-label">مكالمة صوتية</div>
+      <div class="avatar large call-avatar" id="call-peer-avatar">؟</div>
+      <h2 id="call-peer-name">—</h2>
+      <p id="call-peer-phone" class="phone-line" dir="ltr">—</p>
+      <p id="call-timer" class="call-timer">جاري الاتصال...</p>
+      <video id="call-video-preview" class="call-video-preview" autoplay playsinline muted></video>
+      <div class="call-controls">
+        <button id="toggle-mute-btn" class="call-btn">🔇 كتم</button>
+        <button id="end-call-btn" class="call-btn end">📵 إنهاء</button>
+      </div>
     </div>
   </div>
 
