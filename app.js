@@ -416,18 +416,21 @@ async function renderMessages(peerId) {
         : "";
 
       let bodyHtml = "";
-      if (m.type === "image" && m.mediaData) {
-        bodyHtml = `<img src="${m.mediaData}" alt="صورة" class="msg-media-img" />`;
-      } else if (m.type === "audio" && m.mediaData) {
-        bodyHtml = `<audio controls src="${m.mediaData}" class="msg-media-audio"></audio>`;
-      } else if (m.type === "video" && m.mediaData) {
-        bodyHtml = `<video controls src="${m.mediaData}" class="msg-media-img"></video>`;
+      const imageUrl = safeMediaUrl(m.mediaData, "image");
+      const audioUrl = safeMediaUrl(m.mediaData, "audio");
+      const videoUrl = safeMediaUrl(m.mediaData, "video");
+      const fileUrl = safeMediaUrl(m.mediaData, "file");
+      if (m.type === "image" && imageUrl) {
+        bodyHtml = `<img src="${imageUrl}" alt="صورة" class="msg-media-img" />`;
+      } else if (m.type === "audio" && audioUrl) {
+        bodyHtml = `<audio controls src="${audioUrl}" class="msg-media-audio"></audio>`;
+      } else if (m.type === "video" && videoUrl) {
+        bodyHtml = `<video controls src="${videoUrl}" class="msg-media-img"></video>`;
       } else if (m.type === "file") {
-        bodyHtml = m.mediaData
-          ? `<a class="msg-file-chip" href="${m.mediaData}" download="${escapeHTML(m.fileName || "ملف")}">📎 تنزيل ${escapeHTML(m.fileName || "ملف")}</a>`
-          : `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")} (لا تتوفر بيانات الملف)</div>`;
+        bodyHtml = fileUrl
+          ? `<a class="msg-file-chip" href="${fileUrl}" download="${escapeHTML(m.fileName || "ملف")}">📎 تنزيل ${escapeHTML(m.fileName || "ملف")}</a>`
+          : `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")} (نوع الملف غير مدعوم أو بياناته غير صالحة)</div>`;
       }
-
       if (m.text) {
         bodyHtml += `<div>${escapeHTML(m.text)}</div>`;
       }
