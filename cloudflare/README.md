@@ -22,7 +22,7 @@ Create a Worker from the GitHub repository and select branch `dovera-foundation`
 
 - Build command: leave blank.
 - Deploy command: `npx wrangler deploy`
-- Preview command: `npx wrangler versions upload` is not suitable for Durable Objects; use the preview workflow offered by the dashboard only if it supports this configuration. Do not promote a preview to production.
+For the first test, deploy only the `dovera-foundation` branch to a separate test Worker. Do not point a production Worker at `main` and do not merge this branch yet.
 
 The repository includes `wrangler.jsonc`, which defines static assets, the health route, and the temporary Durable Object relay.
 
