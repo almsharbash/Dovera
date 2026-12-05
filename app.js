@@ -144,6 +144,10 @@ async function init() {
 
   const savedProfile = await dbGet("profile", "me");
   if (savedProfile && savedProfile.id) {
+    if (Object.prototype.hasOwnProperty.call(savedProfile, "pin")) {
+      delete savedProfile.pin;
+      await dbPut("profile", savedProfile);
+    }
     currentUser = {
       privacyRestricted: false,
       ...savedProfile,
@@ -566,6 +570,11 @@ async function importLocalBackup(file) {
   try {
     const parsed = JSON.parse(await file.text());
     const stores = validateLocalBackup(parsed);
+    stores.profile = stores.profile.map((record) => {
+      const safeRecord = { ...record };
+      delete safeRecord.pin;
+      return safeRecord;
+    });
     const total = Object.values(stores).reduce((sum, records) => sum + records.length, 0);
     if (!confirm(`سيتم استيراد ${total} سجل إلى هذا الجهاز. السجلات التي تحمل المعرّف نفسه ستُحدّث. هل تريد المتابعة؟`)) {
       return;
@@ -614,8 +623,8 @@ function bindEvents() {
     e.preventDefault();
     const phone = normalizePhone(document.getElementById("phone-input").value);
     const name = document.getElementById("name-input").value.trim();
-    if (!phone || phone.length < 6) {
-      alert("يرجى إدخال رقم هاتف صحيح.");
+    if (!phone) {
+      alert("أدخل الرقم بالصيغة الدولية، مثل +96170123456. لا نخمن رمز الدولة تلقائياً.");
       return;
     }
 
@@ -624,7 +633,6 @@ function bindEvents() {
       id: phone,
       phone,
       name: name || "مستخدم",
-      pin: document.getElementById("pin-input").value.trim(),
       about: "متاح",
       privacyRestricted: false,
       createdAt: Date.now(),
@@ -667,8 +675,12 @@ function bindEvents() {
     e.preventDefault();
     const peerId = normalizePhone(document.getElementById("peer-phone-input").value);
     const customName = document.getElementById("peer-name-input").value.trim();
-    if (!peerId || peerId.length < 6) {
-      alert("رقم الهاتف غير صالح.");
+    if (!peerId) {
+      alert("أدخل رقم جهة الاتصال بالصيغة الدولية، مثل +96170123456.");
+      return;
+    }
+    if (peerId === currentUser.id) {
+      alert("هذا رقم حسابك الحالي.");
       return;
     }
     const existing = await dbGet("contacts", peerId);
