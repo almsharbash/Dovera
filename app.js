@@ -755,7 +755,7 @@ function bindEvents() {
     }
   };
   document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
-  document.getElementById("change-about-btn").addEventListener("click", editStatusHandler);
+  document.getElementById("edit-profile-btn")?.addEventListener("click", editStatusHandler);
 
   document.getElementById("toggle-privacy-btn").addEventListener("click", async () => {
     currentUser.privacyRestricted = !currentUser.privacyRestricted;
