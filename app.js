@@ -199,6 +199,7 @@ async function startRealtimeSync() {
     if (!exists) {
       const senderId = incoming.senderId;
       const existingContact = await dbGet("contacts", senderId);
+      if (existingContact?.blocked) { snapshot.ref.remove().catch(() => {}); return; }
       if (!existingContact) {
         await dbPut("contacts", {
           id: senderId,
@@ -383,6 +384,8 @@ async function renderCallsHistory() {
 }
 
 async function openChat(peerId) {
+  const selectedContact = await dbGet("contacts", peerId);
+  if (selectedContact?.blocked) { alert("جهة الاتصال محظورة على هذا الجهاز. أزل الحظر أولاً."); return; }
   activePeerId = peerId;
   const contact = await dbGet("contacts", peerId);
   const displayName = getDisplayName(contact);
@@ -452,6 +455,8 @@ async function renderMessages(peerId) {
 
 async function createMessage({ type = "text", text = "", mediaData = "", fileName = "" }) {
   if (!activePeerId) return;
+  const peer = await dbGet("contacts", activePeerId);
+  if (peer?.blocked) { alert("لا يمكن الإرسال إلى جهة اتصال محظورة."); return; }
   const msg = {
     msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     chatId: activePeerId,
@@ -621,6 +626,29 @@ async function importLocalBackup(file) {
   } catch (error) {
     alert(error.message || "تعذر استيراد النسخة الاحتياطية.");
   }
+}
+
+async function renderBlockedContacts() {
+  const contacts = await dbGetAll("contacts");
+  const blocked = contacts.filter((contact) => contact.blocked);
+  const container = document.getElementById("blocked-list-container");
+  const count = document.getElementById("blocked-count-text");
+  if (count) count.textContent = blocked.length + " جهة اتصال محظورة على هذا الجهاز";
+  if (!blocked.length) { container.innerHTML = '<p class="muted">لا توجد جهات اتصال محظورة.</p>'; return; }
+  container.innerHTML = blocked.map((contact) =>
+    '<div class="setting-item"><strong>' + escapeHTML(getDisplayName(contact)) +
+    '</strong><button class="btn-secondary" type="button" data-unblock-id="' +
+    escapeHTML(contact.id) + '">إلغاء الحظر</button></div>'
+  ).join("");
+  container.querySelectorAll("[data-unblock-id]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const contact = await dbGet("contacts", button.dataset.unblockId);
+      if (!contact) return;
+      delete contact.blocked;
+      await dbPut("contacts", contact);
+      await renderBlockedContacts(); await renderChatsList();
+    });
+  });
 }
 
 function updateNotifStatus() {
@@ -842,10 +870,50 @@ function bindEvents() {
   document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
   document.getElementById("edit-profile-btn")?.addEventListener("click", editStatusHandler);
 
-  document.getElementById("toggle-privacy-btn").addEventListener("click", async () => {
-    currentUser.privacyRestricted = !currentUser.privacyRestricted;
-    await dbPut("profile", currentUser);
-    renderProfileInfo();
+  const optionsMenu = document.getElementById("chat-options-menu");
+  document.getElementById("chat-options-btn").addEventListener("click", () => {
+    if (activePeerId) optionsMenu.classList.toggle("open");
+  });
+  document.getElementById("opt-rename-contact").addEventListener("click", async () => {
+    if (!activePeerId) return;
+    const contact = await dbGet("contacts", activePeerId);
+    const nextName = prompt("اسم جهة الاتصال:", contact?.name || "");
+    if (nextName === null) return;
+    if (!nextName.trim()) { alert("الاسم لا يمكن أن يكون فارغاً."); return; }
+    await dbPut("contacts", { ...contact, name: nextName.trim() });
+    document.getElementById("chat-peer-name").textContent = nextName.trim();
+    document.getElementById("chat-peer-avatar").textContent = getInitials(nextName.trim());
+    optionsMenu.classList.remove("open");
+    await renderChatsList(); await renderStatuses();
+  });
+  document.getElementById("opt-block-contact").addEventListener("click", async () => {
+    if (!activePeerId) return;
+    const contact = await dbGet("contacts", activePeerId);
+    if (!contact || !confirm("حظر محلي على هذا الجهاز فقط؟ ستُهمل الرسائل الواردة من هذا المعرّف هنا.")) return;
+    contact.blocked = true;
+    await dbPut("contacts", contact);
+    optionsMenu.classList.remove("open");
+    document.getElementById("chat-view").classList.remove("open");
+    activePeerId = null;
+    await renderChatsList(); await renderBlockedContacts();
+    alert("تم الحظر محلياً. لا يمنع المرسل من محاولة الإرسال عبر خادم خارجي.");
+  });
+  document.getElementById("opt-clear-chat").addEventListener("click", async () => {
+    if (!activePeerId || !confirm("حذف رسائل هذه الدردشة من هذا الجهاز فقط؟")) return;
+    const tx = db.transaction("messages", "readwrite");
+    const store = tx.objectStore("messages");
+    const all = await dbGetAll("messages");
+    all.filter((m) => m.chatId === activePeerId).forEach((m) => store.delete(m.msgId));
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+    optionsMenu.classList.remove("open");
+    await renderMessages(activePeerId); await renderChatsList(); await updateDataSummary();
+  });
+  document.getElementById("manage-blocked-btn").addEventListener("click", async () => {
+    await renderBlockedContacts();
+    document.getElementById("blocked-modal").classList.add("open");
+  });
+  document.getElementById("close-blocked-modal-btn").addEventListener("click", () => {
+    document.getElementById("blocked-modal").classList.remove("open");
   });
 
   document.getElementById("export-backup-btn").addEventListener("click", exportLocalBackup);
