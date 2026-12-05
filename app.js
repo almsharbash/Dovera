@@ -634,6 +634,7 @@ function bindEvents() {
       name: customName || existing?.name || "جهة اتصال",
       about: existing?.about || "متاح",
       createdAt: existing?.createdAt || Date.now(),
+      blocked: existing?.blocked === true,
     };
 
     await dbPut("contacts", contact);
