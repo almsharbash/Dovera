@@ -410,7 +410,9 @@ async function renderMessages(peerId) {
     .map((m) => {
       const isOut = m.senderId === currentUser.id;
       const tickClass = isOut && m.status === "read" ? "msg-ticks read" : "msg-ticks";
-      const tickSymbol = isOut ? (m.status === "read" ? "✓✓" : "✓") : "";
+      const tickSymbol = isOut
+        ? (m.status === "read" ? "✓✓" : m.status === "local" ? "محلي" : "✓")
+        : "";
 
       let bodyHtml = "";
       if (m.type === "image" && m.mediaData) {
@@ -456,14 +458,23 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
     mediaData,
     fileName,
     timestamp: Date.now(),
-    status: "sent",
+    status: "local",
   };
 
-  await dbPut("messages", msg);
-
+  let delivered = false;
   if (rtdb) {
     const peerKey = sanitizeKey(activePeerId);
-    await rtdb.ref(`inbox/${peerKey}/${msg.msgId}`).set(msg).catch(() => {});
+    try {
+      await rtdb.ref(`inbox/${peerKey}/${msg.msgId}`).set(msg);
+      delivered = true;
+    } catch (_) {
+      delivered = false;
+    }
+  }
+  msg.status = delivered ? "sent" : "local";
+  await dbPut("messages", msg);
+  if (!delivered) {
+    alert("حُفظت الرسالة على هذا الجهاز فقط؛ لم تُرسل لأن خدمة الاتصال بالخادم غير مُعدّة أو غير متاحة.");
   }
 
   await renderMessages(activePeerId);
@@ -474,6 +485,8 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
 async function startCall(peerId, callType = "voice") {
   const contact = await dbGet("contacts", peerId);
   const displayName = getDisplayName(contact);
+  alert("المكالمات بين جهازين لم تُفعّل بعد في Dovera. لن نعرض مكالمة وهمية أو نطلب تشغيل الميكروفون قبل تجهيز اتصال WebRTC وخادم الإشارة.");
+  return;
 
   document.getElementById("call-type-label").textContent =
     callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
