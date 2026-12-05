@@ -297,7 +297,7 @@ async function renderChatsList(filter = "") {
       }
       const timeStr = lastMsg ? formatTime(lastMsg.timestamp) : "";
       return `
-        <div class="chat-item" data-peer-id="${contact.id}">
+        <div class="chat-item" data-peer-id="${escapeHTML(contact.id)}">
           <div class="avatar">${getInitials(displayName)}</div>
           <div class="chat-meta">
             <div class="chat-row-top">
@@ -327,7 +327,7 @@ async function renderStatuses() {
     .map((c) => {
       const displayName = getDisplayName(c);
       return `
-        <div class="my-status-row" data-peer-id="${c.id}">
+        <div class="my-status-row" data-peer-id="${escapeHTML(c.id)}">
           <div class="avatar small">${getInitials(displayName)}</div>
           <div class="status-info">
             <strong>${escapeHTML(displayName)}</strong>
@@ -363,7 +363,7 @@ async function renderCallsHistory() {
       const icon = call.callType === "video" ? "📹" : "📞";
       const label = call.callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
       return `
-        <div class="call-item" data-peer-id="${call.peerId}" data-call-type="${call.callType}">
+        <div class="call-item" data-peer-id="${escapeHTML(call.peerId)}" data-call-type="${call.callType}">
           <div class="avatar small">${getInitials(displayName)}</div>
           <div class="chat-meta">
             <div class="chat-row-top">
@@ -491,11 +491,28 @@ async function startCall(peerId, callType = "voice") {
 }
 
 function escapeHTML(str) {
-  return (str || "")
+  return String(str || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// لا نعرض روابط وسائط قادمة من نسخة احتياطية أو خادم إلا إذا كانت Data URL
+// من نوع معروف؛ هذا يمنع تمرير روابط تنفيذية مثل javascript: داخل عناصر HTML.
+function safeMediaUrl(value, kind = "any") {
+  if (typeof value !== "string" || value.length > 8 * 1024 * 1024) return "";
+  const allowed = {
+    image: /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i,
+    audio: /^data:audio\/(?:webm|mpeg|ogg|wav|mp4);base64,[a-z0-9+/]+=*$/i,
+    video: /^data:video\/(?:mp4|webm|ogg);base64,[a-z0-9+/]+=*$/i,
+    file: /^data:(?:application\/(?:pdf|octet-stream|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain);base64,[a-z0-9+/]+=*$/i
+  };
+  if (kind === "any") {
+    return Object.values(allowed).some((pattern) => pattern.test(value)) ? value : "";
+  }
+  return allowed[kind] && allowed[kind].test(value) ? value : "";
 }
 
 async function updateDataSummary() {
