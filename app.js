@@ -551,6 +551,98 @@ async function updateDataSummary() {
     `${contacts.length} جهة اتصال • ${msgs.length} رسالة • ${calls.length} مكالمة`;
 }
 
+async function exportLocalBackup() {
+  const backup = {
+    format: "dovera-local-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    app: "Dovera",
+    stores: {
+      profile: await dbGetAll("profile"),
+      contacts: await dbGetAll("contacts"),
+      messages: await dbGetAll("messages"),
+      calls: await dbGetAll("calls")
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `dovera-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function validateLocalBackup(data) {
+  if (!data || data.format !== "dovera-local-backup" || data.version !== 1 || !data.stores) {
+    throw new Error("ملف النسخة الاحتياطية غير معروف أو غير مدعوم.");
+  }
+
+  const rules = {
+    profile: ["key"],
+    contacts: ["id"],
+    messages: ["msgId", "chatId"],
+    calls: ["callId"]
+  };
+
+  for (const [store, requiredFields] of Object.entries(rules)) {
+    const records = data.stores[store];
+    if (!Array.isArray(records) || records.length > 20000) {
+      throw new Error("بيانات النسخة الاحتياطية غير مكتملة أو كبيرة بشكل غير متوقع.");
+    }
+    for (const record of records) {
+      if (!record || typeof record !== "object" ||
+          requiredFields.some((field) => typeof record[field] !== "string" || !record[field])) {
+        throw new Error("تحتوي النسخة الاحتياطية على سجل غير صالح.");
+      }
+    }
+  }
+
+  return data.stores;
+}
+
+async function importLocalBackup(file) {
+  if (!file || file.size > 50 * 1024 * 1024) {
+    alert("الملف غير صالح أو يتجاوز الحد المسموح به (50 ميغابايت).");
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(await file.text());
+    const stores = validateLocalBackup(parsed);
+    const total = Object.values(stores).reduce((sum, records) => sum + records.length, 0);
+    if (!confirm(`سيتم استيراد ${total} سجل إلى هذا الجهاز. السجلات التي تحمل المعرّف نفسه ستُحدّث. هل تريد المتابعة؟`)) {
+      return;
+    }
+
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["profile", "contacts", "messages", "calls"], "readwrite");
+      for (const storeName of ["profile", "contacts", "messages", "calls"]) {
+        for (const record of stores[storeName]) {
+          tx.objectStore(storeName).put(record);
+        }
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("تم إلغاء الاستيراد."));
+    });
+
+    const restoredProfile = await dbGet("profile", "me");
+    if (restoredProfile && restoredProfile.id) {
+      currentUser = { privacyRestricted: false, ...restoredProfile };
+      await showMainScreen();
+    }
+    alert("تم استيراد النسخة الاحتياطية محلياً على هذا الجهاز.");
+  } catch (error) {
+    alert(error.message || "تعذر استيراد النسخة الاحتياطية.");
+  }
+}
+
 function updateNotifStatus() {
   const el = document.getElementById("notif-status");
   if (!("Notification" in window)) {
@@ -761,6 +853,16 @@ function bindEvents() {
     currentUser.privacyRestricted = !currentUser.privacyRestricted;
     await dbPut("profile", currentUser);
     renderProfileInfo();
+  });
+
+  document.getElementById("export-backup-btn").addEventListener("click", exportLocalBackup);
+
+  const backupFileInput = document.getElementById("backup-file-input");
+  document.getElementById("import-backup-btn").addEventListener("click", () => backupFileInput.click());
+  backupFileInput.addEventListener("change", async () => {
+    const file = backupFileInput.files && backupFileInput.files[0];
+    backupFileInput.value = "";
+    if (file) await importLocalBackup(file);
   });
 
   document.getElementById("enable-notif-btn").addEventListener("click", async () => {
