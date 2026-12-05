@@ -553,7 +553,8 @@ async function exportLocalBackup() {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // بعض متصفحات الهاتف تبدأ التنزيل بعد عودة التحكم؛ لا نلغِ الرابط فوراً.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function validateLocalBackup(data) {
