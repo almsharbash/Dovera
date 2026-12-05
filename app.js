@@ -24,7 +24,8 @@ function getDisplayName(contactOrObj) {
   if (typeof contactOrObj === "string") {
     return contactOrObj.trim() || "جهة اتصال";
   }
-  return (contactOrObj.name || "").trim() || "جهة اتصال";
+  const name = typeof contactOrObj.name === "string" ? contactOrObj.name.trim() : "";
+  return name || "جهة اتصال";
 }
 
 function openDB() {
@@ -93,7 +94,8 @@ function formatTime(ts) {
 }
 
 function getInitials(name) {
-  return (name || "؟").trim().charAt(0);
+  const initial = typeof name === "string" ? name.trim().charAt(0) : "؟";
+  return escapeHTML(initial || "؟");
 }
 
 function applyTheme(theme) {
