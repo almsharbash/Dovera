@@ -24,7 +24,7 @@ let isMuted = false;
 let realtimeSubscribed = false;
 
 function normalizePhone(rawPhone) {
-  let cleaned = (rawPhone || "").trim().replace(/[\\s().-]/g, "");
+  let cleaned = (rawPhone || "").trim().replace(/[\s().-]/g, "");
   if (cleaned.startsWith("00")) cleaned = "+" + cleaned.slice(2);
   if (!cleaned.startsWith("+")) return "";
   const digits = cleaned.slice(1);
