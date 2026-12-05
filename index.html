@@ -106,11 +106,8 @@
         <div class="profile-meta">
           <h2 id="settings-name">—</h2>
           <p id="settings-about" class="muted">متاح</p>
-          <button id="change-photo-btn" class="btn-link">تغيير الصورة الشخصية</button>
         </div>
       </div>
-
-      <input type="file" id="profile-photo-input" accept="image/*" hidden />
 
       <div class="settings-list">
         <div class="setting-item">
@@ -121,65 +118,7 @@
           <button id="edit-profile-btn" class="btn-secondary">تعديل</button>
         </div>
 
-        <div class="setting-item">
-          <div>
-            <strong>الخصوصية</strong>
-            <p id="privacy-status-text" class="muted">إظهار الحالة لجهات الاتصال</p>
-          </div>
-          <button id="toggle-privacy-btn" class="btn-secondary">تبديل</button>
-        </div>
 
-        <div class="setting-item">
-          <div>
-            <strong>إيصالات القراءة</strong>
-            <p id="read-receipts-text" class="muted">مفعّلة</p>
-          </div>
-          <button id="toggle-receipts-btn" class="btn-secondary">تبديل</button>
-        </div>
-
-        <div class="setting-item">
-          <div>
-            <strong>المحظورون</strong>
-            <p id="blocked-count-text" class="muted">0 جهات اتصال محظورة</p>
-          </div>
-          <button id="manage-blocked-btn" class="btn-secondary">إدارة</button>
-        </div>
-
-        <div class="setting-item">
-          <div>
-            <strong>الدردشات والمظهر</strong>
-            <p id="chat-theme-label" class="muted">الوضع النهاري</p>
-          </div>
-          <button id="settings-theme-btn" class="btn-secondary">تغيير</button>
-        </div>
-
-        <div class="setting-item">
-          <div>
-            <strong>الإشعارات</strong>
-            <p id="notif-status" class="muted">غير مفعّلة</p>
-          </div>
-          <button id="enable-notif-btn" class="btn-secondary">تفعيل</button>
-        </div>
-
-        <div class="setting-item">
-          <div>
-            <strong>البيانات والوسائط</strong>
-            <p id="storage-stats" class="muted">جاري التحديث...</p>
-          </div>
-          <button id="clear-media-btn" class="btn-secondary">تنظيف السجل</button>
-        </div>
-
-        <div class="setting-item">
-          <div>
-            <strong>النسخ الاحتياطي المحلي</strong>
-            <p class="muted">حفظ بياناتك على جهازك أو استعادتها من ملف.</p>
-          </div>
-          <div class="backup-actions">
-            <button id="export-backup-btn" class="btn-secondary" type="button">تصدير</button>
-            <button id="import-backup-btn" class="btn-secondary" type="button">استيراد</button>
-            <input type="file" id="backup-file-input" accept="application/json,.json" hidden />
-          </div>
-        </div>
 
         <div class="setting-item">
           <div>
@@ -209,78 +148,6 @@
       </header>
 
       <!-- قائمة خيارات الدردشة -->
-      <div id="chat-options-menu" class="chat-options-menu">
-        <button id="opt-rename-contact" class="menu-option">✏️ تعديل الاسم</button>
-        <button id="opt-block-contact" class="menu-option">🚫 حظر جهة الاتصال</button>
-        <button id="opt-clear-chat" class="menu-option danger">🗑️ مسح هذه الدردشة</button>
-      </div>
-
-      <div id="messages-area" class="messages-area"></div>
-
-      <!-- شريط الرد على رسالة -->
-      <div id="reply-preview-bar" class="reply-preview-bar">
-        <div class="reply-preview-content">
-          <strong id="reply-preview-author">رد</strong>
-          <p id="reply-preview-text" class="muted"></p>
-        </div>
-        <button type="button" id="cancel-reply-btn" class="icon-btn" title="إلغاء الرد">✕</button>
-      </div>
-
-      <input type="file" id="media-file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" hidden />
-
-      <form id="message-form" class="message-form">
-        <button type="button" id="attach-btn" class="icon-btn tool-btn" title="إرفاق وسائط">📎</button>
-        <button type="button" id="voice-note-btn" class="icon-btn tool-btn" title="رسالة صوتية">🎤</button>
-        <input
-          type="text"
-          id="message-input"
-          placeholder="اكتب رسالة..."
-          autocomplete="off"
-        />
-        <button type="submit" class="send-btn" title="إرسال">➤</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- نافذة بدء دردشة جديدة -->
-  <div id="new-chat-modal" class="modal">
-    <div class="modal-card">
-      <h3>دردشة جديدة</h3>
-      <form id="new-chat-form">
-        <label for="peer-name-input">الاسم</label>
-        <input
-          type="text"
-          id="peer-name-input"
-          placeholder="اسم جهة الاتصال"
-          required
-        />
-        <label for="peer-phone-input">رقم الهاتف</label>
-        <input
-          type="tel"
-          id="peer-phone-input"
-          placeholder="+961 71 222 333"
-          required
-          dir="ltr"
-        />
-        <div class="modal-actions">
-          <button type="button" id="close-modal-btn" class="btn-secondary">إلغاء</button>
-          <button type="submit" class="btn-primary">فتح الدردشة</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- نافذة إدارة المحظورين -->
-  <div id="blocked-modal" class="modal">
-    <div class="modal-card">
-      <h3>جهات الاتصال المحظورة</h3>
-      <div id="blocked-list-container" class="blocked-list-container"></div>
-      <div class="modal-actions">
-        <button type="button" id="close-blocked-modal-btn" class="btn-primary">إغلاق</button>
-      </div>
-    </div>
-  </div>
-
   <!-- شاشة المكالمة -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-card">
