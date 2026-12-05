@@ -24,15 +24,12 @@ let isMuted = false;
 let realtimeSubscribed = false;
 
 function normalizePhone(rawPhone) {
-  let cleaned = (rawPhone || "").trim().replace(/[^\d+]/g, "");
-  if (!cleaned) return "";
-  if (cleaned.startsWith("00")) {
-    cleaned = "+" + cleaned.slice(2);
-  }
-  if (!cleaned.startsWith("+")) {
-    cleaned = "+" + cleaned;
-  }
-  return cleaned;
+  let cleaned = (rawPhone || "").trim().replace(/[\\s().-]/g, "");
+  if (cleaned.startsWith("00")) cleaned = "+" + cleaned.slice(2);
+  if (!cleaned.startsWith("+")) return "";
+  const digits = cleaned.slice(1);
+  if (digits.length < 8 || digits.length > 15 || !/^\d+$/.test(digits) || digits.startsWith("0")) return "";
+  return "+" + digits;
 }
 
 function sanitizeKey(id) {
