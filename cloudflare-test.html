@@ -48,7 +48,7 @@ let socket = null;
 
 function log(line) {
   const time = new Date().toLocaleTimeString("ar");
-  logEl.textContent += (logEl.textContent ? "\\n" : "") + "[" + time + "] " + line;
+  logEl.textContent += (logEl.textContent ? "\n" : "") + "[" + time + "] " + line;
   logEl.scrollTop = logEl.scrollHeight;
 }
 function setStatus(text) { statusEl.textContent = "الحالة: " + text; }
@@ -57,7 +57,7 @@ function newRoomId() {
   crypto.getRandomValues(bytes);
   let binary = "";
   bytes.forEach((b) => binary += String.fromCharCode(b));
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 document.getElementById("generate").addEventListener("click", () => {
   roomInput.value = newRoomId();
