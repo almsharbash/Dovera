@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b63d6">
+<title>Dovera — اختبار الاتصال</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#071426;color:#eef5ff}
+body{margin:0;padding:20px;max-width:620px;margin-inline:auto}
+main{background:#10243d;border:1px solid #24466c;border-radius:20px;padding:20px}
+h1{font-size:23px;margin-top:0}p{line-height:1.7;color:#c5d7ed}
+label{display:block;margin:16px 0 7px}
+input,button{box-sizing:border-box;width:100%;padding:13px;border-radius:12px;font:inherit}
+input{background:#071426;border:1px solid #355578;color:white}
+button{border:0;background:#1475e8;color:white;font-weight:700;margin-top:10px}
+button.secondary{background:#294766}
+button:disabled{opacity:.5}
+#status{padding:10px;border-radius:10px;background:#071426;margin-top:15px}
+#log{background:#071426;border-radius:12px;padding:12px;min-height:100px;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.warning{color:#ffd28b;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Dovera — فحص اتصال Cloudflare</h1>
+<p>صفحة تقنية مؤقتة لاختبار وصول جهازين إلى قناة الاتصال التجريبية.</p>
+<p class="warning">للاختبار فقط: لا ترسل أسماء أو أرقام هواتف أو رسائل خاصة أو ملفات. هذه القناة غير موثقة وغير مشفرة من الطرف إلى الطرف.</p>
+<label for="room">رمز غرفة الاختبار</label>
+<input id="room" autocomplete="off" spellcheck="false" placeholder="أنشئ رمزاً أو الصق رمز الجهاز الآخر">
+<button id="generate">إنشاء غرفة جديدة</button>
+<button id="share" class="secondary">نسخ رابط الغرفة للمشاركة</button>
+<button id="connect">اتصال بالغرفة</button>
+<div id="status">الحالة: غير متصل</div>
+<label for="message">رسالة اختبار قصيرة</label>
+<input id="message" maxlength="500" placeholder="اكتب رسالة اختبار">
+<button id="send" disabled>إرسال الاختبار</button>
+<label>سجل الاختبار</label>
+<div id="log" aria-live="polite"></div>
+</main>
+<script>
+const roomInput = document.getElementById("room");
+const statusEl = document.getElementById("status");
+const logEl = document.getElementById("log");
+const messageInput = document.getElementById("message");
+const sendButton = document.getElementById("send");
+let socket = null;
+
+function log(line) {
+  const time = new Date().toLocaleTimeString("ar");
+  logEl.textContent += (logEl.textContent ? "\\n" : "") + "[" + time + "] " + line;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setStatus(text) { statusEl.textContent = "الحالة: " + text; }
+function newRoomId() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  bytes.forEach((b) => binary += String.fromCharCode(b));
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+document.getElementById("generate").addEventListener("click", () => {
+  roomInput.value = newRoomId();
+  const url = new URL(location.href);
+  url.searchParams.set("room", roomInput.value);
+  history.replaceState(null, "", url);
+  log("تم إنشاء رمز غرفة مؤقت.");
+});
+document.getElementById("share").addEventListener("click", async () => {
+  const room = roomInput.value.trim();
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(room)) {
+    alert("أنشئ رمز غرفة أولاً.");
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.set("room", room);
+  try {
+    if (navigator.share) await navigator.share({ title: "Dovera test room", url: url.toString() });
+    else {
+      await navigator.clipboard.writeText(url.toString());
+      alert("تم نسخ رابط الغرفة.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      try { await navigator.clipboard.writeText(url.toString()); alert("تم نسخ الرابط."); }
+      catch { alert("انسخ الرابط من شريط العنوان بعد فتح الغرفة."); }
+    }
+  }
+});
+document.getElementById("connect").addEventListener("click", () => {
+  const room = roomInput.value.trim();
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(room)) {
+    alert("رمز الغرفة غير صالح.");
+    return;
+  }
+  if (socket) socket.close();
+  const wsUrl = new URL("/ws/" + room, location.href);
+  wsUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  setStatus("جارٍ الاتصال...");
+  socket = new WebSocket(wsUrl);
+  socket.addEventListener("open", () => {
+    setStatus("متصل بالغرفة التجريبية");
+    sendButton.disabled = false;
+    log("تم فتح اتصال WebSocket.");
+  });
+  socket.addEventListener("message", (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === "test-ready") log("الخادم جاهز: " + data.note);
+      else if (data.type === "test") log("وصلت رسالة اختبار: " + data.text);
+    } catch { log("وصلت بيانات غير مفهومة."); }
+  });
+  socket.addEventListener("close", () => {
+    setStatus("انقطع الاتصال");
+    sendButton.disabled = true;
+    log("أُغلق الاتصال.");
+  });
+  socket.addEventListener("error", () => {
+    setStatus("تعذر الاتصال؛ تحقق من نشر Worker.");
+    sendButton.disabled = true;
+    log("حدث خطأ في WebSocket.");
+  });
+});
+sendButton.addEventListener("click", () => {
+  const text = messageInput.value.trim();
+  if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "test", text }));
+  messageInput.value = "";
+});
+const initialRoom = new URL(location.href).searchParams.get("room");
+if (initialRoom && /^[A-Za-z0-9_-]{32,64}$/.test(initialRoom)) roomInput.value = initialRoom;
+</script>
+</body>
+</html>
