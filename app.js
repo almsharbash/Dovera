@@ -904,9 +904,9 @@ function bindEvents() {
   });
   document.getElementById("opt-clear-chat").addEventListener("click", async () => {
     if (!activePeerId || !confirm("حذف رسائل هذه الدردشة من هذا الجهاز فقط؟")) return;
+    const all = await dbGetAll("messages");
     const tx = db.transaction("messages", "readwrite");
     const store = tx.objectStore("messages");
-    const all = await dbGetAll("messages");
     all.filter((m) => m.chatId === activePeerId).forEach((m) => store.delete(m.msgId));
     await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
     optionsMenu.classList.remove("open");
