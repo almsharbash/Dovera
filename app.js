@@ -860,16 +860,14 @@ function bindEvents() {
     if (!nextName.trim()) { alert("الاسم لا يمكن أن يكون فارغاً."); return; }
     const nextAbout = prompt("الحالة:", currentUser.about || "متاح");
     if (nextAbout === null) return;
-    if (nextAbout.trim()) {
-      currentUser.name = nextName.trim();
-      currentUser.about = nextAbout.trim();
-      await dbPut("profile", currentUser);
-      if (rtdb && currentUser.id) {
-        rtdb.ref(`users/${sanitizeKey(currentUser.id)}/about`).set(currentUser.about).catch(() => {});
-      }
-      renderProfileInfo();
-      if (rtdb && currentUser.id) rtdb.ref(`users/${sanitizeKey(currentUser.id)}/name`).set(currentUser.name).catch(() => {});
+    currentUser.name = nextName.trim();
+    currentUser.about = nextAbout.trim() || "متاح";
+    await dbPut("profile", currentUser);
+    if (rtdb && currentUser.id) {
+      rtdb.ref(`users/${sanitizeKey(currentUser.id)}/about`).set(currentUser.about).catch(() => {});
+      rtdb.ref(`users/${sanitizeKey(currentUser.id)}/name`).set(currentUser.name).catch(() => {});
     }
+    renderProfileInfo();
   };
   document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
   document.getElementById("edit-profile-btn")?.addEventListener("click", editStatusHandler);
