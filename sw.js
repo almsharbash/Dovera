@@ -1,4 +1,4 @@
-const CACHE_NAME = "dovera-v4";
+const CACHE_NAME = "dovera-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
