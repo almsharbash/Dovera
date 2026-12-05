@@ -485,69 +485,8 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
 async function startCall(peerId, callType = "voice") {
   const contact = await dbGet("contacts", peerId);
   const displayName = getDisplayName(contact);
-  alert("المكالمات بين جهازين لم تُفعّل بعد في Dovera. لن نعرض مكالمة وهمية أو نطلب تشغيل الميكروفون قبل تجهيز اتصال WebRTC وخادم الإشارة.");
-  return;
-
-  document.getElementById("call-type-label").textContent =
-    callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
-  document.getElementById("call-peer-name").textContent = displayName;
-  document.getElementById("call-peer-status").textContent = contact?.about || "متصل";
-  document.getElementById("call-peer-avatar").textContent = getInitials(displayName);
-  document.getElementById("call-timer").textContent = "جاري الاتصال...";
-  document.getElementById("call-overlay").classList.add("open");
-
-  const videoEl = document.getElementById("call-video-preview");
-  videoEl.classList.remove("active");
-  isMuted = false;
-  document.getElementById("toggle-mute-btn").textContent = "🔇 كتم";
-
-  try {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      activeCallStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: callType === "video",
-      });
-      if (callType === "video") {
-        videoEl.srcObject = activeCallStream;
-        videoEl.classList.add("active");
-      }
-    }
-  } catch (_) {
-    activeCallStream = null;
-  }
-
-  let seconds = 0;
-  const startedAt = Date.now();
-  callInterval = setInterval(() => {
-    seconds += 1;
-    const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const secs = String(seconds % 60).padStart(2, "0");
-    document.getElementById("call-timer").textContent = `${mins}:${secs}`;
-  }, 1000);
-
-  document.getElementById("end-call-btn").onclick = async () => {
-    clearInterval(callInterval);
-    if (activeCallStream) {
-      activeCallStream.getTracks().forEach((t) => t.stop());
-      activeCallStream = null;
-    }
-    videoEl.srcObject = null;
-    document.getElementById("call-overlay").classList.remove("open");
-
-    const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const secs = String(seconds % 60).padStart(2, "0");
-
-    await dbPut("calls", {
-      callId: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      peerId,
-      peerName: displayName,
-      callType,
-      timestamp: startedAt,
-      durationText: `${mins}:${secs}`,
-    });
-    await renderCallsHistory();
-    await updateDataSummary();
-  };
+  const typeLabel = callType === "video" ? "المرئية" : "الصوتية";
+  alert(`المكالمات ${typeLabel} بين جهازين لم تُفعّل بعد. يلزم أولاً إعداد اتصال WebRTC وخادم الإشارة؛ لن نعرض مكالمة وهمية أو نطلب تشغيل الميكروفون قبل ذلك.`);
 }
 
 function escapeHTML(str) {
