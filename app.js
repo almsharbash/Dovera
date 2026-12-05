@@ -173,6 +173,7 @@ async function showMainScreen() {
   await renderStatuses();
   await renderCallsHistory();
   await updateDataSummary();
+  await renderBlockedContacts();
   updateNotifStatus();
   startRealtimeSync();
 }
@@ -250,9 +251,6 @@ function renderProfileInfo() {
   document.getElementById("my-status-name").textContent = myName;
   document.getElementById("my-status-text").textContent = aboutText;
   document.getElementById("my-status-avatar").textContent = getInitials(myName);
-  document.getElementById("privacy-status-text").textContent = currentUser.privacyRestricted
-    ? "إظهار الحالة لجهات الاتصال المحددة فقط"
-    : "إظهار الحالة لجهات الاتصال";
 }
 
 async function renderChatsList(filter = "") {
@@ -857,14 +855,20 @@ function bindEvents() {
   });
 
   const editStatusHandler = async () => {
+    const nextName = prompt("الاسم:", currentUser.name || "");
+    if (nextName === null) return;
+    if (!nextName.trim()) { alert("الاسم لا يمكن أن يكون فارغاً."); return; }
     const nextAbout = prompt("الحالة:", currentUser.about || "متاح");
-    if (nextAbout !== null && nextAbout.trim()) {
+    if (nextAbout === null) return;
+    if (nextAbout.trim()) {
+      currentUser.name = nextName.trim();
       currentUser.about = nextAbout.trim();
       await dbPut("profile", currentUser);
       if (rtdb && currentUser.id) {
         rtdb.ref(`users/${sanitizeKey(currentUser.id)}/about`).set(currentUser.about).catch(() => {});
       }
       renderProfileInfo();
+      if (rtdb && currentUser.id) rtdb.ref(`users/${sanitizeKey(currentUser.id)}/name`).set(currentUser.name).catch(() => {});
     }
   };
   document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
