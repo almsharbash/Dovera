@@ -694,7 +694,10 @@ function bindEvents() {
   const voiceBtn = document.getElementById("voice-note-btn");
   voiceBtn.addEventListener("click", async () => {
     if (!mediaRecorder || mediaRecorder.state === "inactive") {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        alert("تسجيل الرسائل الصوتية غير مدعوم في هذا المتصفح أو في سياق غير آمن. يمكنك إرفاق ملف صوتي من جهازك بدلاً من ذلك.");
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
@@ -702,23 +705,48 @@ function bindEvents() {
         mediaRecorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) audioChunks.push(ev.data);
         };
+        mediaRecorder.onerror = () => {
+          stream.getTracks().forEach((track) => track.stop());
+          voiceBtn.classList.remove("recording");
+          voiceBtn.textContent = "🎤";
+          alert("حدث خطأ أثناء تسجيل الرسالة الصوتية.");
+        };
         mediaRecorder.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          stream.getTracks().forEach((track) => track.stop());
+          voiceBtn.classList.remove("recording");
+          voiceBtn.textContent = "🎤";
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          audioChunks = [];
+          if (!blob.size) {
+            alert("لم يتم تسجيل صوت. حاول مرة أخرى.");
+            return;
+          }
+          if (blob.size > 5 * 1024 * 1024) {
+            alert("التسجيل أكبر من 5 ميغابايت. أرسل تسجيلاً أقصر.");
+            return;
+          }
           const reader = new FileReader();
           reader.onload = async () => {
-            await createMessage({ type: "audio", mediaData: reader.result });
+            try {
+              await createMessage({ type: "audio", mediaData: reader.result });
+            } catch (_) {
+              alert("تعذر حفظ الرسالة الصوتية على هذا الجهاز.");
+            }
           };
+          reader.onerror = () => alert("تعذرت قراءة التسجيل الصوتي.");
           reader.readAsDataURL(blob);
         };
         mediaRecorder.start();
         voiceBtn.classList.add("recording");
         voiceBtn.textContent = "⏹️";
-      } catch (_) {}
+      } catch (error) {
+        const message = error?.name === "NotAllowedError"
+          ? "لم تسمح للتطبيق باستخدام الميكروفون. راجع إذن الميكروفون."
+          : "تعذر تشغيل الميكروفون أو بدء التسجيل.";
+        alert(message);
+      }
     } else {
       mediaRecorder.stop();
-      voiceBtn.classList.remove("recording");
-      voiceBtn.textContent = "🎤";
     }
   });
 
