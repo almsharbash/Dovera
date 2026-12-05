@@ -106,11 +106,10 @@
         <div class="profile-meta">
           <h2 id="settings-name">—</h2>
           <p id="settings-about" class="muted">متاح</p>
-          
+
         </div>
       </div>
 
-      
 
       <div class="settings-list">
         <div class="setting-item">
@@ -121,8 +120,49 @@
           <button id="edit-profile-btn" class="btn-secondary">تعديل</button>
         </div>
 
+        <div class="setting-item">
+          <div>
+            <strong>المحظورون على هذا الجهاز</strong>
+            <p id="blocked-count-text" class="muted">0 جهات اتصال محظورة</p>
+          </div>
+          <button id="manage-blocked-btn" class="btn-secondary">إدارة</button>
+        </div>
 
-        
+        <div class="setting-item">
+          <div>
+            <strong>الدردشات والمظهر</strong>
+            <p id="chat-theme-label" class="muted">الوضع النهاري</p>
+          </div>
+          <button id="settings-theme-btn" class="btn-secondary">تغيير</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>إذن الإشعارات المحلية</strong>
+            <p id="notif-status" class="muted">تنبيهات أثناء عمل التطبيق فقط؛ لا توجد إشعارات دفع بالخلفية بعد.</p>
+          </div>
+          <button id="enable-notif-btn" class="btn-secondary">تفعيل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>البيانات والوسائط</strong>
+            <p id="storage-stats" class="muted">جاري التحديث...</p>
+          </div>
+          <button id="clear-media-btn" class="btn-secondary">تنظيف السجل</button>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>النسخ الاحتياطي المحلي</strong>
+            <p class="muted">حفظ بياناتك على جهازك أو استعادتها من ملف.</p>
+          </div>
+          <div class="backup-actions">
+            <button id="export-backup-btn" class="btn-secondary" type="button">تصدير</button>
+            <button id="import-backup-btn" class="btn-secondary" type="button">استيراد</button>
+            <input type="file" id="backup-file-input" accept="application/json,.json" hidden />
+          </div>
+        </div>
 
         <div class="setting-item">
           <div>
