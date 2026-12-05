@@ -420,7 +420,9 @@ async function renderMessages(peerId) {
       } else if (m.type === "video" && m.mediaData) {
         bodyHtml = `<video controls src="${m.mediaData}" class="msg-media-img"></video>`;
       } else if (m.type === "file") {
-        bodyHtml = `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")}</div>`;
+        bodyHtml = m.mediaData
+          ? `<a class="msg-file-chip" href="${m.mediaData}" download="${escapeHTML(m.fileName || "ملف")}">📎 تنزيل ${escapeHTML(m.fileName || "ملف")}</a>`
+          : `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")} (لا تتوفر بيانات الملف)</div>`;
       }
 
       if (m.text) {
@@ -764,13 +766,23 @@ function bindEvents() {
     else if (file.type.startsWith("video/")) type = "video";
     else if (file.type.startsWith("audio/")) type = "audio";
 
+    if (file.size > 5 * 1024 * 1024) {
+      alert("حجم الملف أكبر من 5 ميغابايت. اختر ملفاً أصغر لتقليل فشل الإرسال.");
+      fileInput.value = "";
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async () => {
       await createMessage({
         type,
-        mediaData: type === "file" ? "" : reader.result,
+        mediaData: reader.result,
         fileName: file.name,
       });
+      fileInput.value = "";
+    };
+    reader.onerror = () => {
+      alert("تعذرت قراءة الملف من الجهاز.");
       fileInput.value = "";
     };
     reader.readAsDataURL(file);
