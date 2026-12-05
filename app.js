@@ -656,11 +656,11 @@ function updateNotifStatus() {
     return;
   }
   if (Notification.permission === "granted") {
-    el.textContent = "مفعّلة";
+    el.textContent = "الإذن مسموح؛ التنبيه أثناء تشغيل التطبيق فقط";
   } else if (Notification.permission === "denied") {
-    el.textContent = "متوقفة";
+    el.textContent = "الإذن مرفوض من إعدادات المتصفح";
   } else {
-    el.textContent = "غير مفعّلة";
+    el.textContent = "لم يُطلب الإذن بعد";
   }
 }
 
@@ -931,9 +931,11 @@ function bindEvents() {
   });
 
   document.getElementById("enable-notif-btn").addEventListener("click", async () => {
-    if (!("Notification" in window)) return;
+    if (!("Notification" in window)) { alert("الإشعارات غير مدعومة في هذا المتصفح."); return; }
+    if (!("serviceWorker" in navigator)) { alert("هذا المتصفح لا يدعم خدمة الإشعارات المطلوبة."); return; }
     await Notification.requestPermission();
     updateNotifStatus();
+    if (Notification.permission === "granted") alert("تم منح الإذن. التنبيهات الحالية تعمل أثناء تشغيل التطبيق فقط؛ إشعارات الدفع عند إغلاقه لم تُجهّز بعد.");
   });
 
   document.getElementById("clear-media-btn").addEventListener("click", async () => {
