@@ -662,3 +662,32 @@ input:focus {
   color: var(--primary);
   text-decoration: none;
 }
+
+
+/* قائمة خيارات الدردشة */
+.chat-options-menu {
+  display: none;
+  position: absolute;
+  z-index: 45;
+  top: 58px;
+  inset-inline-end: 12px;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.chat-options-menu.open { display: flex; flex-direction: column; }
+.chat-options-menu .menu-option {
+  width: 100%;
+  padding: 11px 12px;
+  text-align: right;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+}
+.chat-options-menu .menu-option:active { background: var(--bg-soft); }
+.chat-options-menu .menu-option.danger { color: #d93025; }
+.blocked-list-container { max-height: 55vh; overflow-y: auto; }
