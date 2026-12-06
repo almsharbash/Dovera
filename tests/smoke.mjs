@@ -102,6 +102,8 @@ try {
   await context.setOffline(true);
   await page.reload();
   await page.locator("#main-screen.active").waitFor({ timeout: 10000 });
+  await page.locator("#chats-list .chat-item").click();
+  await page.locator("#chat-view.open").waitFor({ timeout: 10000 });
   await page.locator("#messages-area").getByText("اختبار حفظ محلي").waitFor({ timeout: 10000 });
   await context.setOffline(false);
 
