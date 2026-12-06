@@ -691,3 +691,16 @@ input:focus {
 .chat-options-menu .menu-option:active { background: var(--bg-soft); }
 .chat-options-menu .menu-option.danger { color: #d93025; }
 .blocked-list-container { max-height: 55vh; overflow-y: auto; }
+
+
+/* تنبيه واضح لحالة نسخة المعاينة المحلية */
+.preview-notice {
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
