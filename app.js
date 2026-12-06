@@ -408,7 +408,7 @@ function safeMediaUrl(value, kind = "any") {
   if (typeof value !== "string" || value.length > 8 * 1024 * 1024) return "";
   const allowed = {
     image: /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i,
-    audio: /^data:audio\/(?:webm|mpeg|ogg|wav|mp4);base64,[a-z0-9+/]+=*$/i,
+    audio: /^data:audio\/(?:webm|mpeg|ogg|wav|mp4)(?:;[a-z0-9=._-]+)*;base64,[a-z0-9+/]+=*$/i,
     video: /^data:video\/(?:mp4|webm|ogg);base64,[a-z0-9+/]+=*$/i,
     file: /^data:(?:application\/(?:pdf|octet-stream|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain);base64,[a-z0-9+/]+=*$/i
   };
