@@ -50,8 +50,8 @@ try {
   });
 
   await page.goto("http://127.0.0.1:4173/");
-  await page.getByLabel("رقم الهاتف").fill("+96170123456");
-  await page.getByLabel("الاسم").fill("مستخدم الاختبار");
+  await page.locator("#phone-input").fill("+96170123456");
+  await page.locator("#name-input").fill("مستخدم الاختبار");
   await page.getByRole("button", { name: "متابعة" }).click();
   await page.locator("#main-screen.active").waitFor();
 
