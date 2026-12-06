@@ -24,6 +24,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check cloudflare/worker.js
+          node --check tests/smoke.mjs
+
       - name: Install browser test dependency
         run: |
           npm install --no-save playwright@1.56.1
@@ -31,12 +37,6 @@ jobs:
 
       - name: Run browser smoke tests
         run: node tests/smoke.mjs
-
-      - name: Check JavaScript syntax
-        run: |
-          node --check app.js
-          node --check cloudflare/worker.js
-          node --check tests/smoke.mjs
 
       - name: Validate JSON configuration
         run: |
