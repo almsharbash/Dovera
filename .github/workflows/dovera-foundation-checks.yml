@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dovera-foundation
+      - main
   pull_request:
     branches:
       - dovera-foundation
