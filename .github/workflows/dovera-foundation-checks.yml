@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - dovera-foundation
+      - main
 
 permissions:
   contents: read
