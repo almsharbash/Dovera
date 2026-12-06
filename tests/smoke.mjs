@@ -55,7 +55,8 @@ try {
   await page.getByRole("button", { name: "متابعة" }).click();
   await page.locator("#main-screen.active").waitFor();
 
-  assert.match(await page.locator(".preview-notice").innerText(), /على هذا الجهاز فقط/);\n  assert.equal(await page.evaluate(() => safeMediaUrl("data:audio/webm;codecs=opus;base64,AAAA", "audio")), "data:audio/webm;codecs=opus;base64,AAAA");
+  assert.match(await page.locator(".preview-notice").innerText(), /على هذا الجهاز فقط/);
+  assert.equal(await page.evaluate(() => safeMediaUrl("data:audio/webm;codecs=opus;base64,AAAA", "audio")), "data:audio/webm;codecs=opus;base64,AAAA");
 
   await page.locator("#new-chat-btn").click();
   await page.locator("#peer-name-input").fill("جهة تجريبية");
