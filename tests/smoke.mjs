@@ -60,7 +60,7 @@ try {
 
   await page.locator("#message-input").fill("اختبار حفظ محلي");
   await page.locator("#message-form button[type=submit]").click();
-  await page.getByText("اختبار حفظ محلي").waitFor();
+  await page.locator("#messages-area").getByText("اختبار حفظ محلي").waitFor();
 
   const saved = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -96,7 +96,7 @@ try {
   await context.setOffline(true);
   await page.reload();
   await page.locator("#main-screen.active").waitFor({ timeout: 10000 });
-  await page.getByText("اختبار حفظ محلي").waitFor({ timeout: 10000 });
+  await page.locator("#messages-area").getByText("اختبار حفظ محلي").waitFor({ timeout: 10000 });
   await context.setOffline(false);
 
   console.log("PASS: local account, contact, message persistence, honest call status, and offline reload.");
