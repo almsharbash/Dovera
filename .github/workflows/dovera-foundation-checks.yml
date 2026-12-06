@@ -24,6 +24,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        run: node tests/smoke.mjs
+
       - name: Check JavaScript syntax
         run: |
           node --check app.js
