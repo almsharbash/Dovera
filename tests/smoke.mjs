@@ -39,8 +39,13 @@ try {
   const context = await browser.newContext();
   const page = await context.newPage();
   const dialogs = [];
+  let resolveNextDialog = null;
   page.on("dialog", async (dialog) => {
     dialogs.push(dialog.message());
+    if (resolveNextDialog) {
+      resolveNextDialog(dialog.message());
+      resolveNextDialog = null;
+    }
     await dialog.accept();
   });
 
@@ -89,8 +94,9 @@ try {
   assert.equal(saved.messages[0].status, "local");
   assert.equal(saved.messages[0].text, "اختبار حفظ محلي");
 
+  const callDialog = new Promise((resolve) => { resolveNextDialog = resolve; });
   await page.locator("#call-voice-btn").click();
-  assert.ok(dialogs.some((message) => message.includes("لم تُفعّل بعد")));
+  assert.match(await callDialog, /لم تُفعّل بعد/);
 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
