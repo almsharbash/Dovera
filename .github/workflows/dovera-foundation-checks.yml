@@ -35,7 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
-          node --check cloudflare/worker.js
+          node --check cloudflare/worker.js\n          node --check tests/smoke.mjs
 
       - name: Validate JSON configuration
         run: |
