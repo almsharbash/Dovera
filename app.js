@@ -1,19 +1,7 @@
 const DB_NAME = "DoveraAppStorage";
 const DB_VERSION = 4;
 
-// ضع هنا بيانات مشروعك من Firebase Console -> Project settings
-const FIREBASE_CONFIG = {
-  apiKey: "ضع_API_KEY_هنا",
-  authDomain: "ضع_AUTH_DOMAIN_هنا",
-  databaseURL: "ضع_DATABASE_URL_هنا",
-  projectId: "ضع_PROJECT_ID_هنا",
-  storageBucket: "ضع_STORAGE_BUCKET_هنا",
-  messagingSenderId: "ضع_SENDER_ID_هنا",
-  appId: "ضع_APP_ID_هنا"
-};
-
 let db = null;
-let rtdb = null;
 let currentUser = null;
 let activePeerId = null;
 let mediaRecorder = null;
@@ -21,22 +9,14 @@ let audioChunks = [];
 let callInterval = null;
 let activeCallStream = null;
 let isMuted = false;
-let realtimeSubscribed = false;
 
 function normalizePhone(rawPhone) {
-  let cleaned = (rawPhone || "").trim().replace(/[^\d+]/g, "");
-  if (!cleaned) return "";
-  if (cleaned.startsWith("00")) {
-    cleaned = "+" + cleaned.slice(2);
-  }
-  if (!cleaned.startsWith("+")) {
-    cleaned = "+" + cleaned;
-  }
-  return cleaned;
-}
-
-function sanitizeKey(id) {
-  return (id || "").replace(/[.#$\[\]]/g, "_");
+  let cleaned = (rawPhone || "").trim().replace(/[\s().-]/g, "");
+  if (cleaned.startsWith("00")) cleaned = "+" + cleaned.slice(2);
+  if (!cleaned.startsWith("+")) return "";
+  const digits = cleaned.slice(1);
+  if (digits.length < 8 || digits.length > 15 || !/^\d+$/.test(digits) || digits.startsWith("0")) return "";
+  return "+" + digits;
 }
 
 function getDisplayName(contactOrObj) {
@@ -44,18 +24,8 @@ function getDisplayName(contactOrObj) {
   if (typeof contactOrObj === "string") {
     return contactOrObj.trim() || "جهة اتصال";
   }
-  return (contactOrObj.name || "").trim() || "جهة اتصال";
-}
-
-function initFirebase() {
-  if (!window.firebase || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("ضع_")) {
-    return false;
-  }
-  if (!firebase.apps.length) {
-    firebase.initializeApp(FIREBASE_CONFIG);
-  }
-  rtdb = firebase.database();
-  return true;
+  const name = typeof contactOrObj.name === "string" ? contactOrObj.name.trim() : "";
+  return name || "جهة اتصال";
 }
 
 function openDB() {
@@ -124,7 +94,8 @@ function formatTime(ts) {
 }
 
 function getInitials(name) {
-  return (name || "؟").trim().charAt(0);
+  const initial = typeof name === "string" ? name.trim().charAt(0) : "؟";
+  return escapeHTML(initial || "؟");
 }
 
 function applyTheme(theme) {
@@ -139,7 +110,6 @@ function applyTheme(theme) {
 async function init() {
   applyTheme(localStorage.getItem("dovera_theme") || "light");
   db = await openDB();
-  initFirebase();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -147,6 +117,10 @@ async function init() {
 
   const savedProfile = await dbGet("profile", "me");
   if (savedProfile && savedProfile.id) {
+    if (Object.prototype.hasOwnProperty.call(savedProfile, "pin")) {
+      delete savedProfile.pin;
+      await dbPut("profile", savedProfile);
+    }
     currentUser = {
       privacyRestricted: false,
       ...savedProfile,
@@ -172,70 +146,8 @@ async function showMainScreen() {
   await renderStatuses();
   await renderCallsHistory();
   await updateDataSummary();
+  await renderBlockedContacts();
   updateNotifStatus();
-  startRealtimeSync();
-}
-
-async function startRealtimeSync() {
-  if (!rtdb || !currentUser || !currentUser.id || realtimeSubscribed) return;
-  realtimeSubscribed = true;
-
-  const myKey = sanitizeKey(currentUser.id);
-
-  await rtdb.ref(`users/${myKey}`).set({
-    id: currentUser.id,
-    name: currentUser.name,
-    about: currentUser.about || "متاح",
-    online: true,
-    lastSeen: Date.now()
-  }).catch(() => {});
-
-  rtdb.ref(`inbox/${myKey}`).on("child_added", async (snapshot) => {
-    const incoming = snapshot.val();
-    if (!incoming || !incoming.msgId) return;
-
-    const exists = await dbGet("messages", incoming.msgId);
-    if (!exists) {
-      const senderId = incoming.senderId;
-      const existingContact = await dbGet("contacts", senderId);
-      if (!existingContact) {
-        await dbPut("contacts", {
-          id: senderId,
-          name: incoming.senderName || "جهة اتصال",
-          about: "متاح",
-          createdAt: Date.now()
-        });
-      }
-
-      await dbPut("messages", {
-        msgId: incoming.msgId,
-        chatId: senderId,
-        senderId: senderId,
-        type: incoming.type || "text",
-        text: incoming.text || "",
-        mediaData: incoming.mediaData || "",
-        fileName: incoming.fileName || "",
-        timestamp: incoming.timestamp || Date.now(),
-        status: "read"
-      });
-
-      if (activePeerId === senderId) {
-        await renderMessages(senderId);
-      }
-      await renderChatsList();
-      await renderStatuses();
-      await updateDataSummary();
-
-      if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-        new Notification(incoming.senderName || "Dovera", {
-          body: incoming.type === "text" ? incoming.text : "رسالة جديدة",
-          icon: "icon.png"
-        });
-      }
-    }
-
-    snapshot.ref.remove().catch(() => {});
-  });
 }
 
 function renderProfileInfo() {
@@ -248,9 +160,6 @@ function renderProfileInfo() {
   document.getElementById("my-status-name").textContent = myName;
   document.getElementById("my-status-text").textContent = aboutText;
   document.getElementById("my-status-avatar").textContent = getInitials(myName);
-  document.getElementById("privacy-status-text").textContent = currentUser.privacyRestricted
-    ? "إظهار الحالة لجهات الاتصال المحددة فقط"
-    : "إظهار الحالة لجهات الاتصال";
 }
 
 async function renderChatsList(filter = "") {
@@ -296,7 +205,7 @@ async function renderChatsList(filter = "") {
       }
       const timeStr = lastMsg ? formatTime(lastMsg.timestamp) : "";
       return `
-        <div class="chat-item" data-peer-id="${contact.id}">
+        <div class="chat-item" data-peer-id="${escapeHTML(contact.id)}">
           <div class="avatar">${getInitials(displayName)}</div>
           <div class="chat-meta">
             <div class="chat-row-top">
@@ -326,7 +235,7 @@ async function renderStatuses() {
     .map((c) => {
       const displayName = getDisplayName(c);
       return `
-        <div class="my-status-row" data-peer-id="${c.id}">
+        <div class="my-status-row" data-peer-id="${escapeHTML(c.id)}">
           <div class="avatar small">${getInitials(displayName)}</div>
           <div class="status-info">
             <strong>${escapeHTML(displayName)}</strong>
@@ -362,7 +271,7 @@ async function renderCallsHistory() {
       const icon = call.callType === "video" ? "📹" : "📞";
       const label = call.callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
       return `
-        <div class="call-item" data-peer-id="${call.peerId}" data-call-type="${call.callType}">
+        <div class="call-item" data-peer-id="${escapeHTML(call.peerId)}" data-call-type="${call.callType}">
           <div class="avatar small">${getInitials(displayName)}</div>
           <div class="chat-meta">
             <div class="chat-row-top">
@@ -382,6 +291,8 @@ async function renderCallsHistory() {
 }
 
 async function openChat(peerId) {
+  const selectedContact = await dbGet("contacts", peerId);
+  if (selectedContact?.blocked) { alert("جهة الاتصال محظورة على هذا الجهاز. أزل الحظر أولاً."); return; }
   activePeerId = peerId;
   const contact = await dbGet("contacts", peerId);
   const displayName = getDisplayName(contact);
@@ -410,19 +321,26 @@ async function renderMessages(peerId) {
     .map((m) => {
       const isOut = m.senderId === currentUser.id;
       const tickClass = isOut && m.status === "read" ? "msg-ticks read" : "msg-ticks";
-      const tickSymbol = isOut ? (m.status === "read" ? "✓✓" : "✓") : "";
+      const tickSymbol = isOut
+        ? (m.status === "read" ? "✓✓" : m.status === "local" ? "محلي" : "✓")
+        : "";
 
       let bodyHtml = "";
-      if (m.type === "image" && m.mediaData) {
-        bodyHtml = `<img src="${m.mediaData}" alt="صورة" class="msg-media-img" />`;
-      } else if (m.type === "audio" && m.mediaData) {
-        bodyHtml = `<audio controls src="${m.mediaData}" class="msg-media-audio"></audio>`;
-      } else if (m.type === "video" && m.mediaData) {
-        bodyHtml = `<video controls src="${m.mediaData}" class="msg-media-img"></video>`;
+      const imageUrl = safeMediaUrl(m.mediaData, "image");
+      const audioUrl = safeMediaUrl(m.mediaData, "audio");
+      const videoUrl = safeMediaUrl(m.mediaData, "video");
+      const fileUrl = safeMediaUrl(m.mediaData, "file");
+      if (m.type === "image" && imageUrl) {
+        bodyHtml = `<img src="${imageUrl}" alt="صورة" class="msg-media-img" />`;
+      } else if (m.type === "audio" && audioUrl) {
+        bodyHtml = `<audio controls src="${audioUrl}" class="msg-media-audio"></audio>`;
+      } else if (m.type === "video" && videoUrl) {
+        bodyHtml = `<video controls src="${videoUrl}" class="msg-media-img"></video>`;
       } else if (m.type === "file") {
-        bodyHtml = `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")}</div>`;
+        bodyHtml = fileUrl
+          ? `<a class="msg-file-chip" href="${fileUrl}" download="${escapeHTML(m.fileName || "ملف")}">📎 تنزيل ${escapeHTML(m.fileName || "ملف")}</a>`
+          : `<div class="msg-file-chip">📎 ${escapeHTML(m.fileName || "ملف")} (نوع الملف غير مدعوم أو بياناته غير صالحة)</div>`;
       }
-
       if (m.text) {
         bodyHtml += `<div>${escapeHTML(m.text)}</div>`;
       }
@@ -444,6 +362,8 @@ async function renderMessages(peerId) {
 
 async function createMessage({ type = "text", text = "", mediaData = "", fileName = "" }) {
   if (!activePeerId) return;
+  const peer = await dbGet("contacts", activePeerId);
+  if (peer?.blocked) { alert("لا يمكن الإرسال إلى جهة اتصال محظورة."); return; }
   const msg = {
     msgId: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     chatId: activePeerId,
@@ -454,15 +374,12 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
     mediaData,
     fileName,
     timestamp: Date.now(),
-    status: "sent",
+    status: "local",
   };
 
+  msg.status = "local";
   await dbPut("messages", msg);
-
-  if (rtdb) {
-    const peerKey = sanitizeKey(activePeerId);
-    await rtdb.ref(`inbox/${peerKey}/${msg.msgId}`).set(msg).catch(() => {});
-  }
+  alert("حُفظت الرسالة على هذا الجهاز فقط. الإرسال بين الأجهزة سيُفعّل بعد بناء الاتصال المشفّر واختباره.");
 
   await renderMessages(activePeerId);
   await renderChatsList();
@@ -472,75 +389,33 @@ async function createMessage({ type = "text", text = "", mediaData = "", fileNam
 async function startCall(peerId, callType = "voice") {
   const contact = await dbGet("contacts", peerId);
   const displayName = getDisplayName(contact);
-
-  document.getElementById("call-type-label").textContent =
-    callType === "video" ? "مكالمة فيديو" : "مكالمة صوتية";
-  document.getElementById("call-peer-name").textContent = displayName;
-  document.getElementById("call-peer-status").textContent = contact?.about || "متصل";
-  document.getElementById("call-peer-avatar").textContent = getInitials(displayName);
-  document.getElementById("call-timer").textContent = "جاري الاتصال...";
-  document.getElementById("call-overlay").classList.add("open");
-
-  const videoEl = document.getElementById("call-video-preview");
-  videoEl.classList.remove("active");
-  isMuted = false;
-  document.getElementById("toggle-mute-btn").textContent = "🔇 كتم";
-
-  try {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      activeCallStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: callType === "video",
-      });
-      if (callType === "video") {
-        videoEl.srcObject = activeCallStream;
-        videoEl.classList.add("active");
-      }
-    }
-  } catch (_) {
-    activeCallStream = null;
-  }
-
-  let seconds = 0;
-  const startedAt = Date.now();
-  callInterval = setInterval(() => {
-    seconds += 1;
-    const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const secs = String(seconds % 60).padStart(2, "0");
-    document.getElementById("call-timer").textContent = `${mins}:${secs}`;
-  }, 1000);
-
-  document.getElementById("end-call-btn").onclick = async () => {
-    clearInterval(callInterval);
-    if (activeCallStream) {
-      activeCallStream.getTracks().forEach((t) => t.stop());
-      activeCallStream = null;
-    }
-    videoEl.srcObject = null;
-    document.getElementById("call-overlay").classList.remove("open");
-
-    const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const secs = String(seconds % 60).padStart(2, "0");
-
-    await dbPut("calls", {
-      callId: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      peerId,
-      peerName: displayName,
-      callType,
-      timestamp: startedAt,
-      durationText: `${mins}:${secs}`,
-    });
-    await renderCallsHistory();
-    await updateDataSummary();
-  };
+  const typeLabel = callType === "video" ? "المرئية" : "الصوتية";
+  alert(`المكالمات ${typeLabel} بين جهازين لم تُفعّل بعد. يلزم أولاً إعداد اتصال WebRTC وخادم الإشارة؛ لن نعرض مكالمة وهمية أو نطلب تشغيل الميكروفون قبل ذلك.`);
 }
 
 function escapeHTML(str) {
-  return (str || "")
+  return String(str || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// لا نعرض روابط وسائط قادمة من نسخة احتياطية أو خادم إلا إذا كانت Data URL
+// من نوع معروف؛ هذا يمنع تمرير روابط تنفيذية مثل javascript: داخل عناصر HTML.
+function safeMediaUrl(value, kind = "any") {
+  if (typeof value !== "string" || value.length > 8 * 1024 * 1024) return "";
+  const allowed = {
+    image: /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]+=*$/i,
+    audio: /^data:audio\/(?:webm|mpeg|ogg|wav|mp4)(?:;[a-z0-9=._-]+)*;base64,[a-z0-9+/]+=*$/i,
+    video: /^data:video\/(?:mp4|webm|ogg);base64,[a-z0-9+/]+=*$/i,
+    file: /^data:(?:application\/(?:pdf|octet-stream|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain);base64,[a-z0-9+/]+=*$/i
+  };
+  if (kind === "any") {
+    return Object.values(allowed).some((pattern) => pattern.test(value)) ? value : "";
+  }
+  return allowed[kind] && allowed[kind].test(value) ? value : "";
 }
 
 async function updateDataSummary() {
@@ -551,6 +426,127 @@ async function updateDataSummary() {
     `${contacts.length} جهة اتصال • ${msgs.length} رسالة • ${calls.length} مكالمة`;
 }
 
+async function exportLocalBackup() {
+  const backup = {
+    format: "dovera-local-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    app: "Dovera",
+    stores: {
+      profile: await dbGetAll("profile"),
+      contacts: await dbGetAll("contacts"),
+      messages: await dbGetAll("messages"),
+      calls: await dbGetAll("calls")
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `dovera-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // بعض متصفحات الهاتف تبدأ التنزيل بعد عودة التحكم؛ لا نلغِ الرابط فوراً.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function validateLocalBackup(data) {
+  if (!data || data.format !== "dovera-local-backup" || data.version !== 1 || !data.stores) {
+    throw new Error("ملف النسخة الاحتياطية غير معروف أو غير مدعوم.");
+  }
+
+  const rules = {
+    profile: ["key"],
+    contacts: ["id"],
+    messages: ["msgId", "chatId"],
+    calls: ["callId"]
+  };
+
+  for (const [store, requiredFields] of Object.entries(rules)) {
+    const records = data.stores[store];
+    if (!Array.isArray(records) || records.length > 20000) {
+      throw new Error("بيانات النسخة الاحتياطية غير مكتملة أو كبيرة بشكل غير متوقع.");
+    }
+    for (const record of records) {
+      if (!record || typeof record !== "object" ||
+          requiredFields.some((field) => typeof record[field] !== "string" || !record[field])) {
+        throw new Error("تحتوي النسخة الاحتياطية على سجل غير صالح.");
+      }
+    }
+  }
+
+  return data.stores;
+}
+
+async function importLocalBackup(file) {
+  if (!file || file.size > 50 * 1024 * 1024) {
+    alert("الملف غير صالح أو يتجاوز الحد المسموح به (50 ميغابايت).");
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(await file.text());
+    const stores = validateLocalBackup(parsed);
+    stores.profile = stores.profile.map((record) => {
+      const safeRecord = { ...record };
+      delete safeRecord.pin;
+      return safeRecord;
+    });
+    const total = Object.values(stores).reduce((sum, records) => sum + records.length, 0);
+    if (!confirm(`سيتم استيراد ${total} سجل إلى هذا الجهاز. السجلات التي تحمل المعرّف نفسه ستُحدّث. هل تريد المتابعة؟`)) {
+      return;
+    }
+
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["profile", "contacts", "messages", "calls"], "readwrite");
+      for (const storeName of ["profile", "contacts", "messages", "calls"]) {
+        for (const record of stores[storeName]) {
+          tx.objectStore(storeName).put(record);
+        }
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("تم إلغاء الاستيراد."));
+    });
+
+    const restoredProfile = await dbGet("profile", "me");
+    if (restoredProfile && restoredProfile.id) {
+      currentUser = { privacyRestricted: false, ...restoredProfile };
+      await showMainScreen();
+    }
+    alert("تم استيراد النسخة الاحتياطية محلياً على هذا الجهاز.");
+  } catch (error) {
+    alert(error.message || "تعذر استيراد النسخة الاحتياطية.");
+  }
+}
+
+async function renderBlockedContacts() {
+  const contacts = await dbGetAll("contacts");
+  const blocked = contacts.filter((contact) => contact.blocked);
+  const container = document.getElementById("blocked-list-container");
+  const count = document.getElementById("blocked-count-text");
+  if (count) count.textContent = blocked.length + " جهة اتصال محظورة على هذا الجهاز";
+  if (!blocked.length) { container.innerHTML = '<p class="muted">لا توجد جهات اتصال محظورة.</p>'; return; }
+  container.innerHTML = blocked.map((contact) =>
+    '<div class="setting-item"><strong>' + escapeHTML(getDisplayName(contact)) +
+    '</strong><button class="btn-secondary" type="button" data-unblock-id="' +
+    escapeHTML(contact.id) + '">إلغاء الحظر</button></div>'
+  ).join("");
+  container.querySelectorAll("[data-unblock-id]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const contact = await dbGet("contacts", button.dataset.unblockId);
+      if (!contact) return;
+      delete contact.blocked;
+      await dbPut("contacts", contact);
+      await renderBlockedContacts(); await renderChatsList();
+    });
+  });
+}
+
 function updateNotifStatus() {
   const el = document.getElementById("notif-status");
   if (!("Notification" in window)) {
@@ -558,11 +554,11 @@ function updateNotifStatus() {
     return;
   }
   if (Notification.permission === "granted") {
-    el.textContent = "مفعّلة";
+    el.textContent = "الإذن مسموح؛ التنبيه أثناء تشغيل التطبيق فقط";
   } else if (Notification.permission === "denied") {
-    el.textContent = "متوقفة";
+    el.textContent = "الإذن مرفوض من إعدادات المتصفح";
   } else {
-    el.textContent = "غير مفعّلة";
+    el.textContent = "لم يُطلب الإذن بعد";
   }
 }
 
@@ -571,8 +567,8 @@ function bindEvents() {
     e.preventDefault();
     const phone = normalizePhone(document.getElementById("phone-input").value);
     const name = document.getElementById("name-input").value.trim();
-    if (!phone || phone.length < 6) {
-      alert("يرجى إدخال رقم هاتف صحيح.");
+    if (!phone) {
+      alert("أدخل الرقم بالصيغة الدولية، مثل +96170123456. لا نخمن رمز الدولة تلقائياً.");
       return;
     }
 
@@ -581,7 +577,6 @@ function bindEvents() {
       id: phone,
       phone,
       name: name || "مستخدم",
-      pin: document.getElementById("pin-input").value.trim(),
       about: "متاح",
       privacyRestricted: false,
       createdAt: Date.now(),
@@ -624,8 +619,12 @@ function bindEvents() {
     e.preventDefault();
     const peerId = normalizePhone(document.getElementById("peer-phone-input").value);
     const customName = document.getElementById("peer-name-input").value.trim();
-    if (!peerId || peerId.length < 6) {
-      alert("رقم الهاتف غير صالح.");
+    if (!peerId) {
+      alert("أدخل رقم جهة الاتصال بالصيغة الدولية، مثل +96170123456.");
+      return;
+    }
+    if (peerId === currentUser.id) {
+      alert("هذا رقم حسابك الحالي.");
       return;
     }
     const existing = await dbGet("contacts", peerId);
@@ -635,6 +634,7 @@ function bindEvents() {
       name: customName || existing?.name || "جهة اتصال",
       about: existing?.about || "متاح",
       createdAt: existing?.createdAt || Date.now(),
+      blocked: existing?.blocked === true,
     };
 
     await dbPut("contacts", contact);
@@ -672,13 +672,23 @@ function bindEvents() {
     else if (file.type.startsWith("video/")) type = "video";
     else if (file.type.startsWith("audio/")) type = "audio";
 
+    if (file.size > 5 * 1024 * 1024) {
+      alert("حجم الملف أكبر من 5 ميغابايت. اختر ملفاً أصغر لتقليل فشل الإرسال.");
+      fileInput.value = "";
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async () => {
       await createMessage({
         type,
-        mediaData: type === "file" ? "" : reader.result,
+        mediaData: reader.result,
         fileName: file.name,
       });
+      fileInput.value = "";
+    };
+    reader.onerror = () => {
+      alert("تعذرت قراءة الملف من الجهاز.");
       fileInput.value = "";
     };
     reader.readAsDataURL(file);
@@ -687,7 +697,10 @@ function bindEvents() {
   const voiceBtn = document.getElementById("voice-note-btn");
   voiceBtn.addEventListener("click", async () => {
     if (!mediaRecorder || mediaRecorder.state === "inactive") {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        alert("تسجيل الرسائل الصوتية غير مدعوم في هذا المتصفح أو في سياق غير آمن. يمكنك إرفاق ملف صوتي من جهازك بدلاً من ذلك.");
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
@@ -695,23 +708,48 @@ function bindEvents() {
         mediaRecorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) audioChunks.push(ev.data);
         };
+        mediaRecorder.onerror = () => {
+          stream.getTracks().forEach((track) => track.stop());
+          voiceBtn.classList.remove("recording");
+          voiceBtn.textContent = "🎤";
+          alert("حدث خطأ أثناء تسجيل الرسالة الصوتية.");
+        };
         mediaRecorder.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          stream.getTracks().forEach((track) => track.stop());
+          voiceBtn.classList.remove("recording");
+          voiceBtn.textContent = "🎤";
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          audioChunks = [];
+          if (!blob.size) {
+            alert("لم يتم تسجيل صوت. حاول مرة أخرى.");
+            return;
+          }
+          if (blob.size > 5 * 1024 * 1024) {
+            alert("التسجيل أكبر من 5 ميغابايت. أرسل تسجيلاً أقصر.");
+            return;
+          }
           const reader = new FileReader();
           reader.onload = async () => {
-            await createMessage({ type: "audio", mediaData: reader.result });
+            try {
+              await createMessage({ type: "audio", mediaData: reader.result });
+            } catch (_) {
+              alert("تعذر حفظ الرسالة الصوتية على هذا الجهاز.");
+            }
           };
+          reader.onerror = () => alert("تعذرت قراءة التسجيل الصوتي.");
           reader.readAsDataURL(blob);
         };
         mediaRecorder.start();
         voiceBtn.classList.add("recording");
         voiceBtn.textContent = "⏹️";
-      } catch (_) {}
+      } catch (error) {
+        const message = error?.name === "NotAllowedError"
+          ? "لم تسمح للتطبيق باستخدام الميكروفون. راجع إذن الميكروفون."
+          : "تعذر تشغيل الميكروفون أو بدء التسجيل.";
+        alert(message);
+      }
     } else {
       mediaRecorder.stop();
-      voiceBtn.classList.remove("recording");
-      voiceBtn.textContent = "🎤";
     }
   });
 
@@ -744,29 +782,81 @@ function bindEvents() {
   });
 
   const editStatusHandler = async () => {
+    const nextName = prompt("الاسم:", currentUser.name || "");
+    if (nextName === null) return;
+    if (!nextName.trim()) { alert("الاسم لا يمكن أن يكون فارغاً."); return; }
     const nextAbout = prompt("الحالة:", currentUser.about || "متاح");
-    if (nextAbout !== null && nextAbout.trim()) {
-      currentUser.about = nextAbout.trim();
-      await dbPut("profile", currentUser);
-      if (rtdb && currentUser.id) {
-        rtdb.ref(`users/${sanitizeKey(currentUser.id)}/about`).set(currentUser.about).catch(() => {});
-      }
-      renderProfileInfo();
-    }
-  };
-  document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
-  document.getElementById("change-about-btn").addEventListener("click", editStatusHandler);
-
-  document.getElementById("toggle-privacy-btn").addEventListener("click", async () => {
-    currentUser.privacyRestricted = !currentUser.privacyRestricted;
+    if (nextAbout === null) return;
+    currentUser.name = nextName.trim();
+    currentUser.about = nextAbout.trim() || "متاح";
     await dbPut("profile", currentUser);
     renderProfileInfo();
+  };
+  document.getElementById("edit-status-btn").addEventListener("click", editStatusHandler);
+  document.getElementById("edit-profile-btn")?.addEventListener("click", editStatusHandler);
+
+  const optionsMenu = document.getElementById("chat-options-menu");
+  document.getElementById("chat-options-btn").addEventListener("click", () => {
+    if (activePeerId) optionsMenu.classList.toggle("open");
+  });
+  document.getElementById("opt-rename-contact").addEventListener("click", async () => {
+    if (!activePeerId) return;
+    const contact = await dbGet("contacts", activePeerId);
+    const nextName = prompt("اسم جهة الاتصال:", contact?.name || "");
+    if (nextName === null) return;
+    if (!nextName.trim()) { alert("الاسم لا يمكن أن يكون فارغاً."); return; }
+    await dbPut("contacts", { ...contact, name: nextName.trim() });
+    document.getElementById("chat-peer-name").textContent = nextName.trim();
+    document.getElementById("chat-peer-avatar").textContent = getInitials(nextName.trim());
+    optionsMenu.classList.remove("open");
+    await renderChatsList(); await renderStatuses();
+  });
+  document.getElementById("opt-block-contact").addEventListener("click", async () => {
+    if (!activePeerId) return;
+    const contact = await dbGet("contacts", activePeerId);
+    if (!contact || !confirm("حظر محلي على هذا الجهاز فقط؟ ستُهمل الرسائل الواردة من هذا المعرّف هنا.")) return;
+    contact.blocked = true;
+    await dbPut("contacts", contact);
+    optionsMenu.classList.remove("open");
+    document.getElementById("chat-view").classList.remove("open");
+    activePeerId = null;
+    await renderChatsList(); await renderBlockedContacts();
+    alert("تم الحظر محلياً. لا يمنع المرسل من محاولة الإرسال عبر خادم خارجي.");
+  });
+  document.getElementById("opt-clear-chat").addEventListener("click", async () => {
+    if (!activePeerId || !confirm("حذف رسائل هذه الدردشة من هذا الجهاز فقط؟")) return;
+    const all = await dbGetAll("messages");
+    const tx = db.transaction("messages", "readwrite");
+    const store = tx.objectStore("messages");
+    all.filter((m) => m.chatId === activePeerId).forEach((m) => store.delete(m.msgId));
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+    optionsMenu.classList.remove("open");
+    await renderMessages(activePeerId); await renderChatsList(); await updateDataSummary();
+  });
+  document.getElementById("manage-blocked-btn").addEventListener("click", async () => {
+    await renderBlockedContacts();
+    document.getElementById("blocked-modal").classList.add("open");
+  });
+  document.getElementById("close-blocked-modal-btn").addEventListener("click", () => {
+    document.getElementById("blocked-modal").classList.remove("open");
+  });
+
+  document.getElementById("export-backup-btn").addEventListener("click", exportLocalBackup);
+
+  const backupFileInput = document.getElementById("backup-file-input");
+  document.getElementById("import-backup-btn").addEventListener("click", () => backupFileInput.click());
+  backupFileInput.addEventListener("change", async () => {
+    const file = backupFileInput.files && backupFileInput.files[0];
+    backupFileInput.value = "";
+    if (file) await importLocalBackup(file);
   });
 
   document.getElementById("enable-notif-btn").addEventListener("click", async () => {
-    if (!("Notification" in window)) return;
+    if (!("Notification" in window)) { alert("الإشعارات غير مدعومة في هذا المتصفح."); return; }
+    if (!("serviceWorker" in navigator)) { alert("هذا المتصفح لا يدعم خدمة الإشعارات المطلوبة."); return; }
     await Notification.requestPermission();
     updateNotifStatus();
+    if (Notification.permission === "granted") alert("تم منح الإذن. التنبيهات الحالية تعمل أثناء تشغيل التطبيق فقط؛ إشعارات الدفع عند إغلاقه لم تُجهّز بعد.");
   });
 
   document.getElementById("clear-media-btn").addEventListener("click", async () => {
@@ -782,7 +872,6 @@ function bindEvents() {
     if (!confirm("هل تريد تسجيل الخروج؟")) return;
     await dbClear("profile");
     currentUser = null;
-    realtimeSubscribed = false;
     showAuthScreen();
   });
 }

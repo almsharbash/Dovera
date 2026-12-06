@@ -1,0 +1,93 @@
+name: Dovera foundation checks
+
+on:
+  push:
+    branches:
+      - dovera-foundation
+  pull_request:
+    branches:
+      - dovera-foundation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate app foundation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check cloudflare/worker.js
+          node --check tests/smoke.mjs
+
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        run: node tests/smoke.mjs
+
+      - name: Validate JSON configuration
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('wrangler.jsonc', 'utf8'))"
+
+      - name: Check required app assets
+        run: |
+          test -s index.html
+          test -s style.css
+          test -s app.js
+          test -s sw.js
+          test -s manifest.json
+          test -s icon.png
+          test -s cloudflare-test.html
+
+      - name: Check HTML structure and app element references
+        run: |
+          python - <<'PY'
+          import re
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Checker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  value = dict(attrs).get("id")
+                  if value:
+                      self.ids.append(value)
+
+          for name in ("index.html", "cloudflare-test.html"):
+              parser = Checker()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              parser.close()
+              duplicates = [item for item, count in Counter(parser.ids).items() if count > 1]
+              if duplicates:
+                  raise SystemExit(f"{name}: duplicate IDs: {duplicates}")
+              print(f"{name}: parsed; {len(parser.ids)} unique IDs")
+
+          html_ids = set(CheckerIds := [])
+          parser = Checker()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          parser.close()
+          html_ids = set(parser.ids)
+          app = Path("app.js").read_text(encoding="utf-8")
+          referenced = set(re.findall(r'getElementById\(["\']([^"\']+)["\']\)', app))
+          missing = sorted(referenced - html_ids)
+          if missing:
+              raise SystemExit(f"app.js references missing HTML IDs: {missing}")
+          print(f"app.js: all {len(referenced)} literal element references exist")
+          PY
